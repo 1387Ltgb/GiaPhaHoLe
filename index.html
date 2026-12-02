@@ -1,0 +1,2649 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gia Phả Việt - Bảo Mật & Phả Hệ Đa Chiều</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                        serif: ['"Noto Serif"', 'serif'],
+                    },
+                    colors: {
+                        paper: {
+                            50: '#FBF7F0',
+                            100: '#F5EDE0',
+                            200: '#EADDC7',
+                            300: '#DCC6A3',
+                            800: '#4A3628',
+                            900: '#2C1E16',
+                        },
+                        crimson: {
+                            600: '#9E2323',
+                            700: '#8B1E1E',
+                            800: '#6B1414',
+                            900: '#4D0C0C',
+                        },
+                        gold: {
+                            400: '#D4AF37',
+                            500: '#B8860B',
+                            600: '#966B06',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Nền giấy dó cổ điển */
+        body {
+            background-color: #FBF7F0;
+            background-image: radial-gradient(#d8c7ab 0.8px, transparent 0.8px), radial-gradient(#d8c7ab 0.8px, #FBF7F0 0.8px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            color: #2C1E16;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F5EDE0; }
+        ::-webkit-scrollbar-thumb { background: #B8860B; border-radius: 9999px; }
+
+        /* Thẻ thành viên */
+        .member-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px -2px rgba(44, 30, 22, 0.09), 0 2px 4px -1px rgba(44, 30, 22, 0.05);
+        }
+        .member-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 24px -4px rgba(139, 30, 30, 0.18), 0 4px 8px -2px rgba(44, 30, 22, 0.1);
+            z-index: 25;
+        }
+
+        /* Hiệu ứng tìm kiếm */
+        @keyframes pulseHighlight {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(184, 134, 11, 0.8); transform: scale(1); }
+            50% { box-shadow: 0 0 0 14px rgba(184, 134, 11, 0); transform: scale(1.04); }
+        }
+        .highlight-member {
+            animation: pulseHighlight 1.4s infinite;
+            border-color: #B8860B !important;
+            background-color: #FFFDF7 !important;
+            z-index: 30;
+        }
+
+        /* Khu vực vẽ cây */
+        #tree-viewport { cursor: grab; touch-action: none; }
+        #tree-viewport:active { cursor: grabbing; }
+        #tree-canvas { transform-origin: 0 0; transition: transform 0.05s linear; }
+        #tree-canvas.smooth-transition { transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); }
+
+        /* Khung viền sớ truyền thống */
+        .traditional-border {
+            position: relative;
+            border: 2px solid #B8860B;
+        }
+        .traditional-border::before {
+            content: '';
+            position: absolute;
+            top: 4px; left: 4px; right: 4px; bottom: 4px;
+            border: 1px solid rgba(139, 30, 30, 0.3);
+            pointer-events: none;
+            border-radius: inherit;
+        }
+
+        /* Hiệu ứng khóa bảo mật */
+        .vault-bg {
+            background: radial-gradient(circle at top right, #4D0C0C 0%, #2C1E16 65%, #1A110C 100%);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans antialiased">
+
+    <!-- ===================================================================== -->
+    <!-- MÀN HÌNH KHÓA BẢO MẬT & ĐĂNG NHẬP PHÂN QUYỀN (SECURITY VAULT GATE)    -->
+    <!-- ===================================================================== -->
+    <div id="auth-gate" class="fixed inset-0 z-50 vault-bg flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-paper-50 traditional-border rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 my-auto">
+            
+            <!-- Cột trái: Thông tin bảo mật & Tài khoản dùng thử -->
+            <div class="lg:col-span-5 bg-gradient-to-b from-crimson-800 to-crimson-900 text-paper-50 p-6 sm:p-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r-2 border-gold-500">
+                <div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-gold-400 flex items-center justify-center text-amber-300 text-2xl shadow-inner">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] uppercase tracking-widest text-amber-300 font-semibold block">Hệ Thống Bảo Mật Cao</span>
+                            <h1 class="font-serif text-xl font-bold text-white">Gia Phả Việt Vault</h1>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-paper-200/90 leading-relaxed mb-5">
+                        Dữ liệu phả hệ được bảo vệ đầu cuối bằng thuật toán <strong>AES-GCM 256-bit</strong> kết hợp dẫn xuất khóa <strong>PBKDF2 (100.000 vòng lặp)</strong>. Ngăn chặn truy cập trái phép và đọc trộm dữ liệu lưu trữ.
+                    </p>
+
+                    <!-- Khung tài khoản kiểm thử phân quyền nhanh -->
+                    <div class="bg-black/25 border border-amber-400/30 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                                <i class="fa-solid fa-key mr-1"></i> Tài khoản trải nghiệm nhanh
+                            </span>
+                            <span class="text-[10px] text-paper-200/70">Nhấp để điền</span>
+                        </div>
+
+                        <!-- Tài khoản 1: Trưởng tộc -->
+                        <button type="button" onclick="quickFillLogin('truongtoc', 'Admin@123')" class="w-full text-left p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 transition flex items-center justify-between group">
+                            <div>
+                                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-amber-400"></span> Trưởng Tộc (Admin)
+                                </div>
+                                <div class="text-[11px] text-paper-200/80">TK: <code class="text-amber-200">truongtoc</code> • MK: <code class="text-amber-200">Admin@123</code></div>
+                            </div>
+                            <span class="text-[10px] bg-amber-500/30 text-amber-200 px-2 py-0.5 rounded group-hover:bg-amber-500 group-hover:text-paper-900 font-semibold transition">Toàn quyền</span>
+                        </button>
+
+                        <!-- Tài khoản 2: Thư ký -->
+                        <button type="button" onclick="quickFillLogin('thuky', 'Editor@123')" class="w-full text-left p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 transition flex items-center justify-between group">
+                            <div>
+                                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-sky-400"></span> Thư Ký Họ (Editor)
+                                </div>
+                                <div class="text-[11px] text-paper-200/80">TK: <code class="text-amber-200">thuky</code> • MK: <code class="text-amber-200">Editor@123</code></div>
+                            </div>
+                            <span class="text-[10px] bg-sky-500/30 text-sky-200 px-2 py-0.5 rounded group-hover:bg-sky-500 group-hover:text-white font-semibold transition">Thêm/Sửa</span>
+                        </button>
+
+                        <!-- Tài khoản 3: Thành viên -->
+                        <button type="button" onclick="quickFillLogin('thanhvien', 'Viewer@123')" class="w-full text-left p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 transition flex items-center justify-between group">
+                            <div>
+                                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Thành Viên (Viewer)
+                                </div>
+                                <div class="text-[11px] text-paper-200/80">TK: <code class="text-amber-200">thanhvien</code> • MK: <code class="text-amber-200">Viewer@123</code></div>
+                            </div>
+                            <span class="text-[10px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded group-hover:bg-emerald-500 group-hover:text-white font-semibold transition">Chỉ xem</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-paper-200/75">
+                    <span><i class="fa-solid fa-lock text-amber-400 mr-1"></i> Zero-Knowledge Storage</span>
+                    <span>SHA-256 + AES-256</span>
+                </div>
+            </div>
+
+            <!-- Cột phải: Form Đăng nhập & Mở khóa kho dữ liệu -->
+            <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-paper-50">
+                <div class="mb-5">
+                    <h2 class="font-serif text-2xl font-bold text-crimson-800">Đăng Nhập & Mở Khóa Phả Hệ</h2>
+                    <p class="text-xs sm:text-sm text-paper-800/80 mt-1">Vui lòng xác thực danh tính và nhập Mật khẩu Chủ để giải mã dữ liệu dòng họ.</p>
+                </div>
+
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Tên đăng nhập (Tài khoản thành viên)</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-paper-800/50 text-sm"></i>
+                            <input type="text" id="login-username" required autocomplete="username" placeholder="Nhập tên đăng nhập..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Mật khẩu tài khoản</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-paper-800/50 text-sm"></i>
+                            <input type="password" id="login-password" required autocomplete="current-password" placeholder="Nhập mật khẩu..."
+                                class="w-full pl-10 pr-10 py-2.5 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                            <button type="button" onclick="togglePasswordVisibility('login-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-paper-800/50 hover:text-crimson-700">
+                                <i class="fa-solid fa-eye text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-bold text-paper-900">Mật khẩu Chủ dòng họ (Master Vault Key)</label>
+                            <span class="text-[11px] text-gold-600 font-medium">Mặc định: <code class="bg-paper-200 px-1.5 py-0.5 rounded text-paper-900">GiaPha@2026</code></span>
+                        </div>
+                        <div class="relative">
+                            <i class="fa-solid fa-vault absolute left-3.5 top-1/2 -translate-y-1/2 text-gold-600 text-sm"></i>
+                            <input type="password" id="login-vault-key" required value="GiaPha@2026" placeholder="Khóa giải mã AES-256..."
+                                class="w-full pl-10 pr-10 py-2.5 bg-amber-50/70 border border-gold-500/60 rounded-xl text-sm font-medium focus:outline-none focus:border-crimson-700">
+                            <button type="button" onclick="togglePasswordVisibility('login-vault-key')" class="absolute right-3 top-1/2 -translate-y-1/2 text-paper-800/50 hover:text-crimson-700">
+                                <i class="fa-solid fa-eye text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="login-error" class="hidden bg-red-50 border border-red-300 text-crimson-700 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span id="login-error-text">Sai thông tin đăng nhập!</span>
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-crimson-700 to-crimson-800 hover:from-crimson-800 hover:to-crimson-900 text-white font-semibold py-3 px-6 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-unlock-keyhole"></i> Giải Mã & Truy Cập Gia Phả
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mt-4 pt-3 border-t border-paper-200 flex items-center justify-between text-xs text-paper-800/70">
+                    <span>Nếu quên mật khẩu hoặc dữ liệu lỗi:</span>
+                    <button type="button" onclick="factoryResetVault()" class="text-crimson-700 hover:underline font-semibold">
+                        <i class="fa-solid fa-rotate-left mr-1"></i>Khôi phục mặc định ban đầu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- GIAO DIỆN CHÍNH SAU KHI ĐĂNG NHẬP (MAIN WORKSPACE)                    -->
+    <!-- ===================================================================== -->
+    <div id="main-app" class="hidden h-full w-full flex flex-col">
+
+        <!-- HEADER & THANH CÔNG CỤ PHÂN QUYỀN -->
+        <header class="bg-paper-50/95 backdrop-blur-md border-b-2 border-gold-500/50 shadow-sm z-40 px-3 py-2 sm:px-5">
+            <div class="max-w-full mx-auto flex flex-wrap items-center justify-between gap-2.5">
+                
+                <!-- Logo, Tên Dòng Họ & Trạng thái Mã hóa -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-crimson-700 to-crimson-900 text-paper-50 flex items-center justify-center shadow-md border border-gold-400 shrink-0">
+                        <i class="fa-solid fa-scroll text-lg text-amber-200"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 id="family-title" class="font-serif font-bold text-base sm:text-lg text-crimson-800 tracking-wide">
+                                Gia Phả Họ Nguyễn Văn
+                            </h1>
+                            <button id="btn-edit-clan" onclick="openEditClanModal()" class="text-paper-800/50 hover:text-crimson-700 text-xs p-1" title="Đổi tên dòng họ">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <span class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold border border-emerald-300" title="Dữ liệu được mã hóa AES-GCM 256-bit">
+                                <i class="fa-solid fa-shield-check"></i> AES-256
+                            </span>
+                        </div>
+                        <!-- Thống kê -->
+                        <div class="flex flex-wrap items-center gap-x-2.5 text-[11px] text-paper-800/85 font-medium">
+                            <span><i class="fa-solid fa-users text-crimson-700 mr-1"></i><strong id="stat-total">0</strong> người</span>
+                            <span class="text-paper-300">|</span>
+                            <span><i class="fa-solid fa-layer-group text-gold-600 mr-1"></i><strong id="stat-generations">0</strong> đời</span>
+                            <span class="text-paper-300">|</span>
+                            <span>
+                                <i class="fa-solid fa-mars text-sky-700"></i> <strong id="stat-male">0</strong> /
+                                <i class="fa-solid fa-venus text-rose-600"></i> <strong id="stat-female">0</strong>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thanh Tìm Kiếm -->
+                <div class="relative flex-1 max-w-xs sm:max-w-sm order-3 lg:order-2 w-full lg:w-auto">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-paper-800/50 text-xs"></i>
+                        <input type="text" id="search-input" placeholder="Tìm họ tên, vai vế (vợ kế, con riêng...)" 
+                            class="w-full pl-8 pr-7 py-1.5 bg-paper-100 border border-paper-300 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-crimson-700 focus:bg-white transition-colors"
+                            autocomplete="off">
+                        <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-paper-800/50 hover:text-crimson-700 p-1">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                    <div id="search-results" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-paper-300 rounded-xl shadow-xl max-h-64 overflow-y-auto z-50 divide-y divide-paper-100"></div>
+                </div>
+
+                <!-- Nhóm Nút Quản Trị, Bảo Mật & Tài Khoản -->
+                <div class="flex items-center gap-1.5 order-2 lg:order-3">
+                    <!-- Nút tạo Thủy tổ khi cây trống -->
+                    <button onclick="openMemberFormModal('add-root')" id="btn-add-root" class="hidden bg-crimson-700 hover:bg-crimson-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-plus"></i> <span>Tạo Thủy Tổ</span>
+                    </button>
+
+                    <!-- Xuất/Nhập File Mã Hóa (Chỉ Admin) -->
+                    <button id="btn-export-enc" onclick="exportEncryptedJSON()" class="bg-paper-100 hover:bg-paper-200 text-paper-900 border border-paper-300 text-xs font-medium px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 transition" title="Xuất sao lưu đã mã hóa AES-256 (.enc.json)">
+                        <i class="fa-solid fa-file-shield text-crimson-700"></i>
+                        <span class="hidden xl:inline">Xuất Mã Hóa</span>
+                    </button>
+
+                    <label id="btn-import-enc" class="bg-paper-100 hover:bg-paper-200 text-paper-900 border border-paper-300 text-xs font-medium px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer" title="Nhập tệp sao lưu mã hóa">
+                        <i class="fa-solid fa-file-import text-gold-600"></i>
+                        <span class="hidden xl:inline">Nhập</span>
+                        <input type="file" id="import-file" accept=".json" class="hidden" onchange="importEncryptedJSON(event)">
+                    </label>
+
+                    <!-- Quản lý Phân Quyền & Bảo Mật (Chỉ Admin) -->
+                    <button id="btn-security-panel" onclick="openSecurityModal()" class="bg-amber-100/80 hover:bg-amber-200 text-paper-900 border border-gold-500/60 text-xs font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 transition" title="Quản lý Phân quyền, Đổi khóa & Nhật ký Kiểm toán">
+                        <i class="fa-solid fa-users-gear text-crimson-700"></i>
+                        <span class="hidden md:inline">Phân Quyền & Bảo Mật</span>
+                    </button>
+
+                    <!-- Huy hiệu Người dùng hiện tại & Bộ đếm phiên -->
+                    <div class="flex items-center gap-1.5 bg-paper-200/80 border border-paper-300 px-2.5 py-1 rounded-xl text-xs">
+                        <span id="current-user-badge" class="font-bold text-paper-900 flex items-center gap-1">
+                            <!-- Điền bằng JS -->
+                        </span>
+                        <span id="session-timer" class="text-[10px] font-mono bg-white px-1.5 py-0.5 rounded text-crimson-700 border border-paper-300" title="Tự động khóa khi hết thời gian không thao tác">15:00</span>
+                    </div>
+
+                    <!-- Nút Khóa Màn Hình Nhanh -->
+                    <button onclick="lockSession('Đã khóa phiên làm việc theo yêu cầu.')" class="bg-crimson-700 hover:bg-crimson-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1 transition" title="Khóa nhanh màn hình bảo mật">
+                        <i class="fa-solid fa-lock"></i>
+                        <span class="hidden sm:inline">Khóa</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- KHU VỰC HIỂN THỊ CÂY GIA PHẢ -->
+        <main id="tree-viewport" class="relative flex-1 w-full h-full overflow-hidden">
+            
+            <!-- Chú thích ký hiệu sơ đồ (Góc trên trái) -->
+            <div class="absolute left-3 top-3 z-20 pointer-events-none flex flex-col gap-1.5">
+                <div id="generation-labels"></div>
+                <div class="hidden sm:flex flex-col gap-1 bg-paper-50/90 backdrop-blur border border-paper-300 rounded-xl px-3 py-2 shadow-xs text-[11px] text-paper-800">
+                    <div class="font-bold text-crimson-800 mb-0.5"><i class="fa-solid fa-circle-nodes mr-1"></i>Chú giải quan hệ:</div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-0.5 bg-crimson-700 inline-block relative"><span class="w-2 h-2 rounded-full bg-crimson-700 absolute left-1.5 -top-[3px]"></span></span>
+                        <span>Hôn nhân (1, 2: Thứ tự phối ngẫu)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-0.5 bg-[#7A5C38] inline-block"></span>
+                        <span>Con chung của cặp Cha - Mẹ</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 border-t-2 border-dashed border-amber-700 inline-block"></span>
+                        <span>Con riêng / Một phía</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lớp vẽ cây (Zoom & Pan) -->
+            <div id="tree-canvas" class="absolute top-0 left-0 origin-top-left">
+                <svg id="tree-connections" class="absolute top-0 left-0 pointer-events-none overflow-visible"></svg>
+                <div id="tree-nodes" class="relative"></div>
+            </div>
+
+            <!-- Trạng thái trống -->
+            <div id="empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+                <div class="bg-paper-50/95 traditional-border rounded-2xl p-8 max-w-md shadow-xl">
+                    <i class="fa-solid fa-tree text-5xl text-crimson-700 mb-4"></i>
+                    <h2 class="font-serif text-2xl font-bold text-paper-900 mb-2">Gia Phả Chưa Có Dữ Liệu</h2>
+                    <p class="text-sm text-paper-800/80 mb-6">Hãy khởi tạo vị Thủy tổ đầu tiên hoặc khôi phục dữ liệu mẫu đa thế hệ.</p>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button id="btn-empty-add-root" onclick="openMemberFormModal('add-root')" class="bg-crimson-700 hover:bg-crimson-800 text-white font-medium px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Thêm Thủy Tổ
+                        </button>
+                        <button id="btn-empty-sample" onclick="confirmResetSample()" class="bg-paper-200 hover:bg-paper-300 text-paper-900 font-medium px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Tải Dữ Liệu Mẫu
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Điều khiển Thu Phóng (Góc dưới phải) -->
+            <div class="fixed bottom-4 right-4 z-30 flex items-center gap-1 bg-paper-50/95 backdrop-blur border border-paper-300 p-1.5 rounded-2xl shadow-lg">
+                <button onclick="zoomOut()" class="w-8 h-8 rounded-xl hover:bg-paper-200 text-paper-900 flex items-center justify-center transition" title="Thu nhỏ">
+                    <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <span id="zoom-level" class="text-xs font-bold w-11 text-center text-paper-800">100%</span>
+                <button onclick="zoomIn()" class="w-8 h-8 rounded-xl hover:bg-paper-200 text-paper-900 flex items-center justify-center transition" title="Phóng to">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+                <div class="w-px h-5 bg-paper-300 mx-0.5"></div>
+                <button onclick="resetView()" class="px-2.5 h-8 rounded-xl hover:bg-crimson-700 hover:text-white text-crimson-800 text-xs font-semibold flex items-center gap-1 transition">
+                    <i class="fa-solid fa-crosshairs"></i>
+                    <span class="hidden sm:inline">Căn giữa</span>
+                </button>
+            </div>
+
+            <!-- Thanh trạng thái quyền hạn (Góc dưới trái) -->
+            <div class="hidden md:flex fixed bottom-4 left-4 z-20 items-center gap-2.5 bg-paper-50/90 backdrop-blur border border-paper-300 px-3.5 py-2 rounded-xl text-xs text-paper-800 shadow-sm pointer-events-none">
+                <span id="role-permission-hint"><i class="fa-solid fa-shield text-gold-600 mr-1"></i> Chế độ bảo mật đang hoạt động</span>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: PHẢ KÝ CHI TIẾT THÀNH VIÊN (HỖ TRỢ ĐA PHỐI NGẪU & CON RIÊNG) -->
+    <!-- ===================================================================== -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-paper-50 traditional-border rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+            <div class="bg-gradient-to-r from-crimson-900 via-crimson-800 to-crimson-900 px-5 py-3.5 text-paper-50 flex items-center justify-between border-b-2 border-gold-500">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-dharmachakra text-amber-300"></i>
+                    <span class="font-serif font-bold tracking-wider text-sm sm:text-base uppercase text-amber-100">Phả Ký Thành Viên</span>
+                </div>
+                <button onclick="closeModal('detail-modal')" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="detail-content" class="p-5 sm:p-6 max-h-[82vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: THÊM / SỬA THÀNH VIÊN (CHỌN CHA/MẸ CHUNG HOẶC CON RIÊNG)     -->
+    <!-- ===================================================================== -->
+    <div id="form-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-paper-50 border-2 border-gold-500 rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden my-auto">
+            <div class="bg-paper-100 px-5 py-3.5 border-b border-paper-300 flex items-center justify-between">
+                <h3 id="form-modal-title" class="font-serif font-bold text-lg text-crimson-800 flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen"></i> <span>Thông Tin Thành Viên</span>
+                </h3>
+                <button onclick="closeModal('form-modal')" class="w-8 h-8 rounded-lg hover:bg-paper-200 text-paper-800 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="member-form" onsubmit="handleFormSubmit(event)" class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="form-mode">
+                <input type="hidden" id="form-member-id">
+                <input type="hidden" id="form-related-id">
+
+                <!-- Ngữ cảnh thao tác -->
+                <div id="form-context-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-950 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-amber-600 text-sm"></i>
+                    <span id="form-context-text"></span>
+                </div>
+
+                <!-- Khối chọn Cha/Mẹ thứ 2 (Khi thêm con hoặc sửa người con) -->
+                <div id="co-parent-wrapper" class="hidden bg-paper-100 border border-gold-500/50 p-3 rounded-xl">
+                    <label id="co-parent-label" class="block text-xs font-bold text-crimson-800 mb-1">
+                        <i class="fa-solid fa-people-arrows mr-1"></i> Xác định Cha / Mẹ còn lại (Con chung hay Con riêng):
+                    </label>
+                    <select id="input-coparent" class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm font-medium focus:outline-none focus:border-crimson-700">
+                        <!-- Điền động bằng JS -->
+                    </select>
+                    <p class="text-[11px] text-paper-800/75 mt-1">
+                        Chọn đúng người vợ/chồng sinh ra người con này để đường nối phả hệ vẽ chính xác từ cặp cha-mẹ tương ứng.
+                    </p>
+                </div>
+
+                <!-- Họ tên & Giới tính -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Họ và tên <span class="text-crimson-700">*</span></label>
+                        <input type="text" id="input-name" required placeholder="VD: Nguyễn Văn An"
+                            class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Giới tính <span class="text-crimson-700">*</span></label>
+                        <select id="input-gender" class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                            <option value="male">Nam</option>
+                            <option value="female">Nữ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Vai vế / Thứ bậc & Đời thứ -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Vai vế / Danh xưng phả hệ</label>
+                        <input type="text" id="input-role" placeholder="VD: Vợ cả, Vợ kế, Chồng trước, Chồng sau, Con riêng..."
+                            class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Đời thứ</label>
+                        <input type="number" id="input-generation" min="1" max="50" value="1"
+                            class="w-full px-3 py-2 bg-paper-100 border border-paper-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-crimson-700">
+                    </div>
+                </div>
+
+                <!-- Năm sinh & Năm mất (Âm/Dương lịch) -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Ngày / Năm sinh (DL / ÂL)</label>
+                        <input type="text" id="input-birth" placeholder="VD: 1952 (Nhâm Thìn)"
+                            class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-paper-900 mb-1">Ngày / Năm mất (Để trống nếu còn sống)</label>
+                        <input type="text" id="input-death" placeholder="VD: 12/04/2018 (Mậu Tuất)"
+                            class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                    </div>
+                </div>
+
+                <!-- Quê quán -->
+                <div>
+                    <label class="block text-xs font-bold text-paper-900 mb-1">Quê quán / Nơi an nghỉ / Nơi ở hiện tại</label>
+                    <input type="text" id="input-hometown" placeholder="VD: Làng Đường Lâm, Sơn Tây, Hà Nội"
+                        class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                </div>
+
+                <!-- URL Ảnh -->
+                <div>
+                    <label class="block text-xs font-bold text-paper-900 mb-1">URL Ảnh chân dung (Tùy chọn)</label>
+                    <input type="url" id="input-avatar" placeholder="https://... (Để trống sẽ tự tạo chân dung truyền thống)"
+                        class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                </div>
+
+                <!-- Tiểu sử -->
+                <div>
+                    <label class="block text-xs font-bold text-paper-900 mb-1">Tiểu sử, Công đức & Ghi chú</label>
+                    <textarea id="input-bio" rows="3" placeholder="Ghi chép công đức, học vấn, sự nghiệp, quan hệ hôn nhân..."
+                        class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-paper-200">
+                    <button type="button" onclick="closeModal('form-modal')" class="px-4 py-2 rounded-xl bg-paper-200 hover:bg-paper-300 text-paper-900 text-sm font-medium transition">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-crimson-700 hover:bg-crimson-800 text-white text-sm font-semibold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-check"></i> Lưu & Mã Hóa
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: TRUNG TÂM QUẢN TRỊ PHÂN QUYỀN, BẢO MẬT & NHẬT KÝ KIỂM TOÁN   -->
+    <!-- ===================================================================== -->
+    <div id="security-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-paper-50 border-2 border-gold-500 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-crimson-900 to-paper-900 px-5 py-4 text-paper-50 flex items-center justify-between border-b-2 border-gold-500">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-shield-halved text-amber-400 text-lg"></i>
+                    <div>
+                        <h3 class="font-serif font-bold text-base sm:text-lg text-white">Trung Tâm Bảo Mật & Phân Quyền Dòng Họ</h3>
+                        <p class="text-[11px] text-amber-200/80">Quản lý tài khoản RBAC, Khóa mã hóa AES-256 & Nhật ký kiểm toán</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('security-modal')" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Tabs chuyển đổi -->
+            <div class="flex border-b border-paper-300 bg-paper-100 px-4 pt-2 gap-2">
+                <button onclick="switchSecurityTab('users')" id="tab-btn-users" class="sec-tab-btn px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-paper-50 text-crimson-800 border-t border-x border-paper-300">
+                    <i class="fa-solid fa-users-gear mr-1.5"></i>Phân Quyền Tài Khoản
+                </button>
+                <button onclick="switchSecurityTab('vault')" id="tab-btn-vault" class="sec-tab-btn px-4 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-paper-800/70 hover:text-paper-900">
+                    <i class="fa-solid fa-key mr-1.5"></i>Khóa Mã Hóa & Dữ Liệu
+                </button>
+                <button onclick="switchSecurityTab('audit')" id="tab-btn-audit" class="sec-tab-btn px-4 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-paper-800/70 hover:text-paper-900">
+                    <i class="fa-solid fa-clipboard-list mr-1.5"></i>Nhật Ký Kiểm Toán
+                </button>
+            </div>
+
+            <div class="p-5 max-h-[75vh] overflow-y-auto">
+                <!-- TAB 1: QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN -->
+                <div id="sec-tab-users" class="space-y-4">
+                    <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950">
+                        <strong>Ma trận phân quyền 3 cấp:</strong>
+                        <ul class="list-disc list-inside mt-1 space-y-0.5 text-[11px]">
+                            <li><strong>Trưởng Tộc (Admin):</strong> Toàn quyền Thêm, Sửa, Xóa, Cấp quyền tài khoản, Đổi khóa mã hóa, Xem nhật ký.</li>
+                            <li><strong>Thư Ký Họ (Editor):</strong> Chỉ được Thêm mới và Chỉnh sửa phả ký; không được Xóa thành viên hay can thiệp bảo mật.</li>
+                            <li><strong>Thành Viên (Viewer):</strong> Chỉ được xem sơ đồ cây, tra cứu và đọc tiểu sử.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Danh sách tài khoản -->
+                    <div id="users-list-container" class="space-y-2"></div>
+
+                    <!-- Form tạo tài khoản mới -->
+                    <form onsubmit="handleAddUser(event)" class="bg-paper-100 p-4 rounded-xl border border-paper-300 space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-crimson-800"><i class="fa-solid fa-user-plus mr-1"></i>Cấp Tài Khoản Mới Cho Thành Viên Họ</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                            <input type="text" id="new-user-fullname" required placeholder="Họ tên hiển thị" class="px-3 py-2 bg-white border border-paper-300 rounded-xl text-xs">
+                            <input type="text" id="new-user-username" required placeholder="Tên đăng nhập" class="px-3 py-2 bg-white border border-paper-300 rounded-xl text-xs">
+                            <input type="password" id="new-user-password" required minlength="6" placeholder="Mật khẩu (>=6 ký tự)" class="px-3 py-2 bg-white border border-paper-300 rounded-xl text-xs">
+                            <select id="new-user-role" class="px-3 py-2 bg-white border border-paper-300 rounded-xl text-xs font-semibold">
+                                <option value="viewer">Thành Viên (Chỉ xem)</option>
+                                <option value="editor">Thư Ký Họ (Thêm/Sửa)</option>
+                                <option value="admin">Trưởng Tộc (Toàn quyền)</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-crimson-700 hover:bg-crimson-800 text-white text-xs font-semibold shadow-xs transition">
+                                <i class="fa-solid fa-plus mr-1"></i> Tạo Tài Khoản
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 2: ĐỔI MẬT KHẨU CHỦ MÃ HÓA & KHÔI PHỤC -->
+                <div id="sec-tab-vault" class="hidden space-y-4">
+                    <form onsubmit="handleChangeVaultKey(event)" class="bg-paper-100 p-4 rounded-xl border border-gold-500/60 space-y-3">
+                        <h4 class="text-sm font-serif font-bold text-crimson-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-vault text-gold-600"></i> Đổi Mật Khẩu Chủ Dòng Họ (Master Vault Key)
+                        </h4>
+                        <p class="text-xs text-paper-800/80">
+                            Toàn bộ cơ sở dữ liệu gia phả sẽ được giải mã bằng khóa cũ và mã hóa lại ngay lập tức bằng khóa AES-256 mới. Hãy ghi nhớ mật khẩu này để chia sẻ cho những người được cấp quyền truy cập.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Mật khẩu Chủ mới (tối thiểu 6 ký tự)</label>
+                                <input type="password" id="new-vault-key" required minlength="6" placeholder="Nhập khóa bảo mật mới..." class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Xác nhận Mật khẩu Chủ mới</label>
+                                <input type="password" id="confirm-vault-key" required minlength="6" placeholder="Nhập lại khóa bảo mật mới..." class="w-full px-3 py-2 bg-white border border-paper-300 rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-crimson-700 hover:bg-crimson-800 text-white text-xs font-semibold shadow transition">
+                                <i class="fa-solid fa-rotate mr-1"></i> Cập Nhật & Mã Hóa Lại Toàn Bộ
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="bg-red-50/80 p-4 rounded-xl border border-red-200 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h5 class="text-xs font-bold text-crimson-800">Khôi Phục Dữ Liệu Mẫu (4 Đời Đa Phối Ngẫu)</h5>
+                            <p class="text-[11px] text-paper-800/80">Nạp lại bộ dữ liệu mẫu minh họa 1 chồng 2 vợ, 1 vợ 2 chồng, con chung và con riêng.</p>
+                        </div>
+                        <button type="button" onclick="confirmResetSample()" class="px-3.5 py-2 rounded-xl bg-white border border-crimson-600 text-crimson-700 hover:bg-crimson-700 hover:text-white text-xs font-semibold transition">
+                            Nạp Dữ Liệu Mẫu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 3: NHẬT KÝ KIỂM TOÁN (AUDIT LOG) -->
+                <div id="sec-tab-audit" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-paper-800">Lịch sử truy cập và thay đổi dữ liệu phả hệ (Chống chối bỏ):</span>
+                        <button onclick="clearAuditLogs()" class="text-xs text-crimson-700 hover:underline font-semibold">Xóa nhật ký cũ</button>
+                    </div>
+                    <div id="audit-log-container" class="bg-white border border-paper-300 rounded-xl divide-y divide-paper-100 max-h-80 overflow-y-auto text-xs">
+                        <!-- Điền bằng JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: ĐỔI TÊN DÒNG HỌ                                              -->
+    <!-- ===================================================================== -->
+    <div id="clan-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-paper-50 border-2 border-gold-500 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="bg-paper-100 px-5 py-3.5 border-b border-paper-300 flex items-center justify-between">
+                <h3 class="font-serif font-bold text-lg text-crimson-800">Thiết Lập Tên Gia Phả</h3>
+                <button onclick="closeModal('clan-modal')" class="w-8 h-8 rounded-lg hover:bg-paper-200 text-paper-800 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveClanTitle(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-paper-900 mb-1">Tên Dòng Họ / Tiêu đề Gia Phả</label>
+                    <input type="text" id="input-clan-title" required class="w-full px-3.5 py-2.5 bg-white border border-paper-300 rounded-xl text-sm focus:outline-none focus:border-crimson-700">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('clan-modal')" class="px-4 py-2 rounded-xl bg-paper-200 text-sm font-medium">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-crimson-700 text-white text-sm font-semibold">Cập Nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: HỘP THOẠI XÁC NHẬN (HỖ TRỢ XÓA CÁ NHÂN HOẶC XÓA CẢ NHÁNH)    -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-paper-50 border-2 border-crimson-700 rounded-2xl max-w-md w-full shadow-2xl p-5 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-crimson-700 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h4 id="confirm-title" class="font-serif font-bold text-lg text-paper-900 mb-1.5">Xác nhận thao tác</h4>
+            <p id="confirm-message" class="text-xs sm:text-sm text-paper-800/85 mb-5 leading-relaxed"></p>
+            <div id="confirm-actions" class="flex flex-wrap justify-center gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO -->
+    <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: WEB CRYPTO API + RBAC + ĐA PHU/ĐA THÊ & CON CHUNG/RIÊNG   -->
+    <!-- ===================================================================== -->
+    <script>
+        // =========================================================================
+        // 1. MODULE MÃ HÓA WEB CRYPTO API (PBKDF2 + AES-GCM 256-BIT + SHA-256)
+        // =========================================================================
+        const CryptoVault = {
+            // Băm mật khẩu tài khoản bằng SHA-256 kèm salt cố định
+            async hashPassword(password, salt = "GIA_PHA_VIET_AUTH_SALT_2026") {
+                const enc = new TextEncoder();
+                const data = enc.encode(salt + ":" + password);
+                const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+                return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+            },
+
+            // Dẫn xuất khóa AES-GCM 256-bit từ Mật khẩu Chủ (Master Vault Key)
+            async deriveAesKey(vaultPassword, saltBytes) {
+                const enc = new TextEncoder();
+                const keyMaterial = await crypto.subtle.importKey(
+                    "raw",
+                    enc.encode(vaultPassword),
+                    { name: "PBKDF2" },
+                    false,
+                    ["deriveKey"]
+                );
+                return crypto.subtle.deriveKey(
+                    {
+                        name: "PBKDF2",
+                        salt: saltBytes,
+                        iterations: 100000,
+                        hash: "SHA-256"
+                    },
+                    keyMaterial,
+                    { name: "AES-GCM", length: 256 },
+                    false,
+                    ["encrypt", "decrypt"]
+                );
+            },
+
+            // Mã hóa đối tượng JSON thành gói tin bảo mật (Base64 IV + Salt + Ciphertext)
+            async encryptData(plainObj, vaultPassword) {
+                const enc = new TextEncoder();
+                const salt = crypto.getRandomValues(new Uint8Array(16));
+                const iv = crypto.getRandomValues(new Uint8Array(12));
+                const aesKey = await this.deriveAesKey(vaultPassword, salt);
+
+                const jsonStr = JSON.stringify(plainObj);
+                const cipherBuffer = await crypto.subtle.encrypt(
+                    { name: "AES-GCM", iv: iv },
+                    aesKey,
+                    enc.encode(jsonStr)
+                );
+
+                return {
+                    format: "GIAPHA_VAULT_AES256_GCM",
+                    version: 2,
+                    timestamp: new Date().toISOString(),
+                    salt: this.bufToBase64(salt),
+                    iv: this.bufToBase64(iv),
+                    ciphertext: this.bufToBase64(new Uint8Array(cipherBuffer))
+                };
+            },
+
+            // Giải mã gói tin AES-GCM 256-bit
+            async decryptData(encryptedPackage, vaultPassword) {
+                if (!encryptedPackage || encryptedPackage.format !== "GIAPHA_VAULT_AES256_GCM") {
+                    throw new Error("Định dạng dữ liệu mã hóa không hợp lệ.");
+                }
+                const dec = new TextDecoder();
+                const salt = this.base64ToBuf(encryptedPackage.salt);
+                const iv = this.base64ToBuf(encryptedPackage.iv);
+                const ciphertext = this.base64ToBuf(encryptedPackage.ciphertext);
+
+                const aesKey = await this.deriveAesKey(vaultPassword, salt);
+                const plainBuffer = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: iv },
+                    aesKey,
+                    ciphertext
+                );
+                return JSON.parse(dec.decode(plainBuffer));
+            },
+
+            bufToBase64(buf) {
+                let binary = "";
+                for (let i = 0; i < buf.byteLength; i++) binary += String.fromCharCode(buf[i]);
+                return btoa(binary);
+            },
+
+            base64ToBuf(b64) {
+                const binary = atob(b64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                return bytes;
+            }
+        };
+
+        // =========================================================================
+        // 2. DỮ LIỆU MẪU PHẢ HỆ PHỨC TẠP (1 CHỒNG 2 VỢ, 1 VỢ 2 CHỒNG, CON CHUNG/RIÊNG)
+        // =========================================================================
+        const SAMPLE_TREE_DATA = {
+            clanTitle: "Gia Phả Họ Nguyễn Văn",
+            rootId: "m1",
+            members: {
+                // ĐỜI 1: THỦY TỔ (1 CHỒNG 2 VỢ: VỢ CẢ & VỢ KẾ)
+                "m1": {
+                    id: "m1",
+                    name: "Nguyễn Văn Phúc",
+                    gender: "male",
+                    role: "Thủy Tổ (Đời 1)",
+                    generation: 1,
+                    birth: "1918 (Mậu Ngọ)",
+                    death: "1996 (Bính Tý)",
+                    hometown: "Làng Cổ Loa, Đông Anh, Hà Nội",
+                    avatar: "",
+                    bio: "Cụ Nguyễn Văn Phúc là người khai chi lập nghiệp. Cụ có hai người vợ: cụ bà cả Trần Thị Tâm sinh hạ Trưởng nam và Trưởng nữ; sau khi cụ bà cả qua đời vì bạo bệnh, cụ đi bước nữa với cụ bà kế Hoàng Thị Lụa và có thêm người con trai út.",
+                    spouseIds: ["m2", "m3"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: ["m4", "m6", "m9"]
+                },
+                "m2": {
+                    id: "m2",
+                    name: "Trần Thị Tâm",
+                    gender: "female",
+                    role: "Tổ Tỷ - Vợ Cả",
+                    generation: 1,
+                    birth: "1922 (Nhâm Tuất)",
+                    death: "1954 (Giáp Ngọ)",
+                    hometown: "Từ Sơn, Bắc Ninh",
+                    avatar: "",
+                    bio: "Cụ bà cả Trần Thị Tâm tần tảo nuôi dạy con cái trong thời kỳ kháng chiến, mất sớm năm 1954.",
+                    spouseIds: ["m1"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: []
+                },
+                "m3": {
+                    id: "m3",
+                    name: "Hoàng Thị Lụa",
+                    gender: "female",
+                    role: "Tổ Tỷ - Vợ Kế",
+                    generation: 1,
+                    birth: "1932 (Nhâm Thân)",
+                    death: "2015 (Ất Mùi)",
+                    hometown: "Sóc Sơn, Hà Nội",
+                    avatar: "",
+                    bio: "Cụ bà kế Hoàng Thị Lụa hết lòng yêu thương và nuôi nấng các con của vợ cả như con đẻ, giữ trọn hòa khí gia đình.",
+                    spouseIds: ["m1"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: []
+                },
+
+                // ĐỜI 2: CÁC CON CỦA THỦY TỔ (MINH HỌA CON CHUNG TỪNG BÀ & 1 VỢ 2 CHỒNG)
+                "m4": {
+                    id: "m4",
+                    name: "Nguyễn Văn Lộc",
+                    gender: "male",
+                    role: "Trưởng Nam (Con bà cả)",
+                    generation: 2,
+                    birth: "1945 (Ất Dậu)",
+                    death: "2020 (Canh Tý)",
+                    hometown: "Đông Anh, Hà Nội",
+                    avatar: "",
+                    bio: "Trưởng nam của Thủy tổ và cụ bà cả Trần Thị Tâm. Nguyên cán bộ ngành giáo dục, người biên soạn phả ký dòng họ.",
+                    spouseIds: ["m5"],
+                    parentId: "m1",
+                    coParentId: "m2", // Con chung của m1 và m2 (Vợ cả)
+                    childrenIds: ["m11", "m13"]
+                },
+                "m5": {
+                    id: "m5",
+                    name: "Lê Thị Mai",
+                    gender: "female",
+                    role: "Con Dâu Trưởng",
+                    generation: 2,
+                    birth: "1948 (Mậu Tý)",
+                    death: "",
+                    hometown: "Gia Lâm, Hà Nội",
+                    avatar: "",
+                    bio: "Bà Lê Thị Mai là vợ ông Nguyễn Văn Lộc, hiện đang sống cùng con cháu tại Hà Nội.",
+                    spouseIds: ["m4"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: []
+                },
+
+                // TRƯỜNG HỢP 1 VỢ 2 CHỒNG: Bà Nguyễn Thị Lan (Con gái bà cả)
+                "m6": {
+                    id: "m6",
+                    name: "Nguyễn Thị Lan",
+                    gender: "female",
+                    role: "Trưởng Nữ (1 vợ 2 chồng)",
+                    generation: 2,
+                    birth: "1950 (Canh Dần)",
+                    death: "",
+                    hometown: "Hoàn Kiếm, Hà Nội",
+                    avatar: "",
+                    bio: "Con gái của Thủy tổ và cụ bà cả. Cuộc hôn nhân đầu tiên với ông Phạm Minh Đức (hy sinh năm 1972) có một người con trai là Phạm Hoàng Nam. Năm 1978, bà tái hôn với ông Vũ Văn Bình và sinh thêm con gái Vũ Thị Thảo.",
+                    spouseIds: ["m7", "m8"], // 2 chồng: Chồng trước (m7), Chồng sau (m8)
+                    parentId: "m1",
+                    coParentId: "m2", // Con chung của m1 và m2 (Vợ cả)
+                    childrenIds: ["m14", "m15"]
+                },
+                "m7": {
+                    id: "m7",
+                    name: "Phạm Minh Đức",
+                    gender: "male",
+                    role: "Con Rể (Chồng trước)",
+                    generation: 2,
+                    birth: "1948 (Mậu Tý)",
+                    death: "1972 (Nhâm Tý)",
+                    hometown: "Nam Định",
+                    avatar: "",
+                    bio: "Chồng đầu của bà Nguyễn Thị Lan, hy sinh tại chiến trường Quảng Trị năm 1972.",
+                    spouseIds: ["m6"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: []
+                },
+                "m8": {
+                    id: "m8",
+                    name: "Vũ Văn Bình",
+                    gender: "male",
+                    role: "Con Rể (Chồng sau)",
+                    generation: 2,
+                    birth: "1949 (Kỷ Sửu)",
+                    death: "",
+                    hometown: "Hải Dương",
+                    avatar: "",
+                    bio: "Chồng thứ hai của bà Nguyễn Thị Lan (tái hôn năm 1978), kỹ sư xây dựng, hết mực yêu thương con riêng của vợ.",
+                    spouseIds: ["m6"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: []
+                },
+
+                // CON CỦA VỢ KẾ (m1 và m3)
+                "m9": {
+                    id: "m9",
+                    name: "Nguyễn Văn Thọ",
+                    gender: "male",
+                    role: "Thứ Nam (Con bà kế)",
+                    generation: 2,
+                    birth: "1958 (Mậu Tuất)",
+                    death: "",
+                    hometown: "Quận 1, TP. Hồ Chí Minh",
+                    avatar: "",
+                    bio: "Con trai của Thủy tổ và cụ bà kế Hoàng Thị Lụa. Vào Nam lập nghiệp và xây dựng chi nhánh phía Nam.",
+                    spouseIds: ["m10"],
+                    parentId: "m1",
+                    coParentId: "m3", // Con chung của m1 và m3 (Vợ kế)
+                    childrenIds: ["m16", "m17"]
+                },
+                "m10": {
+                    id: "m10",
+                    name: "Võ Thị Ngọc",
+                    gender: "female",
+                    role: "Con Dâu Thứ",
+                    generation: 2,
+                    birth: "1960 (Canh Tý)",
+                    death: "",
+                    hometown: "Mỹ Tho, Tiền Giang",
+                    avatar: "",
+                    bio: "Vợ ông Nguyễn Văn Thọ, người miền Tây hiền hậu, đảm đang.",
+                    spouseIds: ["m9"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: []
+                },
+
+                // ĐỜI 3: THẾ HỆ CHÁU (BAO GỒM CON CHUNG CỦA TỪNG CHỒNG & CON RIÊNG)
+                "m11": {
+                    id: "m11",
+                    name: "Nguyễn Văn Hùng",
+                    gender: "male",
+                    role: "Đích Tôn (Đời 3)",
+                    generation: 3,
+                    birth: "1973 (Quý Sửu)",
+                    death: "",
+                    hometown: "Cầu Giấy, Hà Nội",
+                    avatar: "",
+                    bio: "Trưởng tộc đời thứ 3, quản trị hệ thống Gia Phả Số của dòng họ.",
+                    spouseIds: ["m12"],
+                    parentId: "m4",
+                    coParentId: "m5",
+                    childrenIds: ["m18"]
+                },
+                "m12": {
+                    id: "m12",
+                    name: "Đặng Thu Hà",
+                    gender: "female",
+                    role: "Cháu Dâu Trưởng",
+                    generation: 3,
+                    birth: "1976 (Bính Thìn)",
+                    death: "",
+                    hometown: "Hải Phòng",
+                    avatar: "",
+                    bio: "Giảng viên đại học, vợ anh Nguyễn Văn Hùng.",
+                    spouseIds: ["m11"],
+                    parentId: null,
+                    coParentId: null,
+                    childrenIds: []
+                },
+                "m13": {
+                    id: "m13",
+                    name: "Nguyễn Thị Hương",
+                    gender: "female",
+                    role: "Cháu Nội (Đời 3)",
+                    generation: 3,
+                    birth: "1978 (Mậu Ngọ)",
+                    death: "",
+                    hometown: "Tây Hồ, Hà Nội",
+                    avatar: "",
+                    bio: "Kiến trúc sư thiết kế nhà thờ tổ họ Nguyễn Văn.",
+                    spouseIds: [],
+                    parentId: "m4",
+                    coParentId: "m5",
+                    childrenIds: []
+                },
+
+                // Hai người con của bà Nguyễn Thị Lan với 2 người chồng khác nhau
+                "m14": {
+                    id: "m14",
+                    name: "Phạm Hoàng Nam",
+                    gender: "male",
+                    role: "Cháu Ngoại (Con chồng trước)",
+                    generation: 3,
+                    birth: "1971 (Tân Hợi)",
+                    death: "",
+                    hometown: "Ba Đình, Hà Nội",
+                    avatar: "",
+                    bio: "Con chung của bà Nguyễn Thị Lan và ông Phạm Minh Đức (chồng trước). Hiện là bác sĩ chuyên khoa tim mạch.",
+                    spouseIds: [],
+                    parentId: "m6",
+                    coParentId: "m7", // Nối đúng từ cặp Lan - Đức
+                    childrenIds: []
+                },
+                "m15": {
+                    id: "m15",
+                    name: "Vũ Thị Thảo",
+                    gender: "female",
+                    role: "Cháu Ngoại (Con chồng sau)",
+                    generation: 3,
+                    birth: "1980 (Canh Thân)",
+                    death: "",
+                    hometown: "Đống Đa, Hà Nội",
+                    avatar: "",
+                    bio: "Con chung của bà Nguyễn Thị Lan và ông Vũ Văn Bình (chồng sau). Hiện công tác trong ngành ngân hàng.",
+                    spouseIds: [],
+                    parentId: "m6",
+                    coParentId: "m8", // Nối đúng từ cặp Lan - Bình
+                    childrenIds: []
+                },
+
+                // Nhánh miền Nam: Con chung & Con riêng của ông Thọ
+                "m16": {
+                    id: "m16",
+                    name: "Nguyễn Văn Minh",
+                    gender: "male",
+                    role: "Cháu Nội (Con chung)",
+                    generation: 3,
+                    birth: "1985 (Ất Sửu)",
+                    death: "",
+                    hometown: "TP. Thủ Đức, TP.HCM",
+                    avatar: "",
+                    bio: "Con chung của ông Nguyễn Văn Thọ và bà Võ Thị Ngọc.",
+                    spouseIds: [],
+                    parentId: "m9",
+                    coParentId: "m10",
+                    childrenIds: []
+                },
+                "m17": {
+                    id: "m17",
+                    name: "Nguyễn Hoàng Anh",
+                    gender: "male",
+                    role: "Cháu Nội (Con riêng)",
+                    generation: 3,
+                    birth: "1981 (Tân Dậu)",
+                    death: "",
+                    hometown: "Biên Hòa, Đồng Nai",
+                    avatar: "",
+                    bio: "Con riêng của ông Nguyễn Văn Thọ trước khi lập gia đình tại miền Nam, luôn được gia đình yêu thương đùm bọc.",
+                    spouseIds: [],
+                    parentId: "m9",
+                    coParentId: "PRIVATE", // Đánh dấu Con riêng (nối trực tiếp từ cha m9)
+                    childrenIds: []
+                },
+
+                // ĐỜI 4: THẾ HỆ CHẮT
+                "m18": {
+                    id: "m18",
+                    name: "Nguyễn Nhật Quang",
+                    gender: "male",
+                    role: "Chắt Đích Tôn (Đời 4)",
+                    generation: 4,
+                    birth: "2003 (Quý Mùi)",
+                    death: "",
+                    hometown: "Cầu Giấy, Hà Nội",
+                    avatar: "",
+                    bio: "Chắt đích tôn đời thứ 4 của dòng họ Nguyễn Văn.",
+                    spouseIds: [],
+                    parentId: "m11",
+                    coParentId: "m12",
+                    childrenIds: []
+                }
+            }
+        };
+
+        // =========================================================================
+        // 3. QUẢN LÝ BẢO MẬT, TÀI KHOẢN PHÂN QUYỀN (RBAC) & NHẬT KÝ KIỂM TOÁN
+        // =========================================================================
+        const STORAGE_KEYS = {
+            ENCRYPTED_VAULT: "gpv_encrypted_vault_v2",
+            USERS_DB: "gpv_users_rbac_v2",
+            AUDIT_LOGS: "gpv_audit_logs_v2"
+        };
+
+        const DEFAULT_VAULT_KEY = "GiaPha@2026";
+        const SESSION_TIMEOUT_SECONDS = 15 * 60; // Tự khóa sau 15 phút không thao tác
+
+        let appState = {
+            currentUser: null,      // { username, fullName, role: 'admin'|'editor'|'viewer' }
+            vaultKey: null,         // Mật khẩu chủ đang giữ trong RAM phiên làm việc
+            treeData: null,         // Dữ liệu phả hệ đã giải mã trong RAM
+            users: [],              // Danh sách tài khoản
+            auditLogs: [],          // Nhật ký kiểm toán
+            idleSeconds: 0,
+            timerInterval: null
+        };
+
+        // Khởi tạo tài khoản mặc định nếu chưa có
+        async function initSecurityDatabase() {
+            const savedUsers = localStorage.getItem(STORAGE_KEYS.USERS_DB);
+            if (savedUsers) {
+                appState.users = JSON.parse(savedUsers);
+            } else {
+                appState.users = [
+                    {
+                        username: "truongtoc",
+                        fullName: "Nguyễn Văn Hùng (Trưởng Tộc)",
+                        role: "admin",
+                        passwordHash: await CryptoVault.hashPassword("Admin@123"),
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        username: "thuky",
+                        fullName: "Nguyễn Thị Hương (Thư Ký Họ)",
+                        role: "editor",
+                        passwordHash: await CryptoVault.hashPassword("Editor@123"),
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        username: "thanhvien",
+                        fullName: "Nguyễn Nhật Quang (Thành Viên)",
+                        role: "viewer",
+                        passwordHash: await CryptoVault.hashPassword("Viewer@123"),
+                        createdAt: new Date().toISOString()
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEYS.USERS_DB, JSON.stringify(appState.users));
+            }
+
+            const savedLogs = localStorage.getItem(STORAGE_KEYS.AUDIT_LOGS);
+            appState.auditLogs = savedLogs ? JSON.parse(savedLogs) : [];
+        }
+
+        function quickFillLogin(user, pass) {
+            document.getElementById("login-username").value = user;
+            document.getElementById("login-password").value = pass;
+            if (!document.getElementById("login-vault-key").value) {
+                document.getElementById("login-vault-key").value = DEFAULT_VAULT_KEY;
+            }
+        }
+
+        function togglePasswordVisibility(inputId) {
+            const inp = document.getElementById(inputId);
+            inp.type = inp.type === "password" ? "text" : "password";
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById("login-username").value.trim().toLowerCase();
+            const password = document.getElementById("login-password").value;
+            const vaultKey = document.getElementById("login-vault-key").value;
+            const errBox = document.getElementById("login-error");
+            const errText = document.getElementById("login-error-text");
+
+            errBox.classList.add("hidden");
+
+            // 1. Kiểm tra tài khoản & mật khẩu
+            const userRecord = appState.users.find(u => u.username.toLowerCase() === username);
+            const passHash = await CryptoVault.hashPassword(password);
+
+            if (!userRecord || userRecord.passwordHash !== passHash) {
+                errText.textContent = "Tên đăng nhập hoặc mật khẩu tài khoản không chính xác!";
+                errBox.classList.remove("hidden");
+                addAuditLog("LOGIN_FAILED", `Đăng nhập thất bại với tài khoản "${username}"`);
+                return;
+            }
+
+            // 2. Giải mã kho dữ liệu bằng Master Vault Key (AES-GCM 256-bit)
+            try {
+                const rawEncrypted = localStorage.getItem(STORAGE_KEYS.ENCRYPTED_VAULT);
+                if (rawEncrypted) {
+                    const parsedPkg = JSON.parse(rawEncrypted);
+                    appState.treeData = await CryptoVault.decryptData(parsedPkg, vaultKey);
+                } else {
+                    // Lần đầu tiên chạy: Khởi tạo dữ liệu mẫu và mã hóa ngay lập tức
+                    if (vaultKey !== DEFAULT_VAULT_KEY) {
+                        errText.textContent = `Lần đầu khởi tạo vui lòng dùng Mật khẩu Chủ mặc định: ${DEFAULT_VAULT_KEY}`;
+                        errBox.classList.remove("hidden");
+                        return;
+                    }
+                    appState.treeData = JSON.parse(JSON.stringify(SAMPLE_TREE_DATA));
+                    const encryptedPkg = await CryptoVault.encryptData(appState.treeData, vaultKey);
+                    localStorage.setItem(STORAGE_KEYS.ENCRYPTED_VAULT, JSON.stringify(encryptedPkg));
+                }
+            } catch (err) {
+                errText.textContent = "Mật khẩu Chủ dòng họ (Master Vault Key) không đúng! Không thể giải mã dữ liệu AES-256.";
+                errBox.classList.remove("hidden");
+                addAuditLog("VAULT_UNLOCK_FAILED", `Tài khoản "${username}" nhập sai khóa giải mã AES-256`);
+                return;
+            }
+
+            // 3. Đăng nhập thành công -> Thiết lập phiên làm việc
+            appState.currentUser = {
+                username: userRecord.username,
+                fullName: userRecord.fullName,
+                role: userRecord.role
+            };
+            appState.vaultKey = vaultKey;
+
+            addAuditLog("LOGIN_SUCCESS", `Đăng nhập thành công (${getRoleLabel(userRecord.role)})`);
+
+            document.getElementById("auth-gate").classList.add("hidden");
+            document.getElementById("main-app").classList.remove("hidden");
+
+            applyRolePermissionsUI();
+            startSessionIdleMonitor();
+            renderTree();
+            setTimeout(() => resetView(false), 60);
+            showToast(`Chào mừng ${userRecord.fullName} đã mở khóa gia phả!`);
+        }
+
+        // Lưu & Mã hóa dữ liệu xuống localStorage
+        async function saveEncryptedTreeData() {
+            if (!appState.treeData || !appState.vaultKey) return;
+            try {
+                const encryptedPkg = await CryptoVault.encryptData(appState.treeData, appState.vaultKey);
+                localStorage.setItem(STORAGE_KEYS.ENCRYPTED_VAULT, JSON.stringify(encryptedPkg));
+            } catch (e) {
+                showToast("Lỗi mã hóa lưu trữ dữ liệu!", "error");
+            }
+        }
+
+        // Khóa phiên làm việc (Xóa dữ liệu giải mã khỏi RAM)
+        function lockSession(reason = "Phiên làm việc đã được khóa.") {
+            if (appState.currentUser) {
+                addAuditLog("SESSION_LOCKED", reason);
+            }
+            appState.currentUser = null;
+            appState.vaultKey = null;
+            appState.treeData = null;
+            clearInterval(appState.timerInterval);
+
+            // Đóng mọi modal đang mở
+            ["detail-modal", "form-modal", "security-modal", "clan-modal", "confirm-modal"].forEach(closeModal);
+
+            document.getElementById("login-password").value = "";
+            document.getElementById("main-app").classList.add("hidden");
+            document.getElementById("auth-gate").classList.remove("hidden");
+            showToast(reason);
+        }
+
+        // Bộ đếm tự động khóa khi không tương tác
+        function startSessionIdleMonitor() {
+            appState.idleSeconds = 0;
+            clearInterval(appState.timerInterval);
+
+            const resetIdle = () => { appState.idleSeconds = 0; };
+            ["mousemove", "mousedown", "keydown", "touchstart", "wheel"].forEach(evt => {
+                window.addEventListener(evt, resetIdle, { passive: true });
+            });
+
+            appState.timerInterval = setInterval(() => {
+                if (!appState.currentUser) return;
+                appState.idleSeconds++;
+                const remaining = Math.max(0, SESSION_TIMEOUT_SECONDS - appState.idleSeconds);
+                const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
+                const secs = String(remaining % 60).padStart(2, "0");
+                const timerEl = document.getElementById("session-timer");
+                if (timerEl) timerEl.textContent = `${mins}:${secs}`;
+
+                if (remaining === 0) {
+                    lockSession("Tự động khóa màn hình do không thao tác trong 15 phút.");
+                }
+            }, 1000);
+        }
+
+        // Áp dụng giao diện theo Phân quyền RBAC
+        function applyRolePermissionsUI() {
+            const role = appState.currentUser?.role || "viewer";
+            const badge = document.getElementById("current-user-badge");
+            const hint = document.getElementById("role-permission-hint");
+
+            const roleStyles = {
+                admin: { label: "Trưởng Tộc", icon: "fa-crown text-amber-600", desc: "Toàn quyền Quản trị, Thêm/Sửa/Xóa, Phân quyền & Mã hóa AES-256" },
+                editor: { label: "Thư Ký Họ", icon: "fa-pen-nib text-sky-700", desc: "Quyền Biên tập: Được Thêm và Sửa phả ký (Không được Xóa)" },
+                viewer: { label: "Thành Viên", icon: "fa-eye text-emerald-700", desc: "Chế độ Chỉ xem: Bảo vệ chống chỉnh sửa dữ liệu" }
+            };
+
+            const info = roleStyles[role];
+            badge.innerHTML = `<i class="fa-solid ${info.icon}"></i> <span class="hidden sm:inline">${escapeHtml(appState.currentUser.fullName.split("(")[0].trim())}</span> <span class="text-[10px] px-1.5 py-0.2 rounded bg-paper-300/70">${info.label}</span>`;
+            hint.innerHTML = `<i class="fa-solid ${info.icon} mr-1"></i> ${info.desc}`;
+
+            // Ẩn/Hiện các nút theo quyền
+            const isAdmin = role === "admin";
+            const canEdit = role === "admin" || role === "editor";
+
+            document.getElementById("btn-security-panel").classList.toggle("hidden", !isAdmin);
+            document.getElementById("btn-export-enc").classList.toggle("hidden", !isAdmin);
+            document.getElementById("btn-import-enc").classList.toggle("hidden", !isAdmin);
+            document.getElementById("btn-edit-clan").classList.toggle("hidden", !canEdit);
+            document.getElementById("btn-empty-add-root").classList.toggle("hidden", !canEdit);
+            document.getElementById("btn-empty-sample").classList.toggle("hidden", !isAdmin);
+        }
+
+        function canUserEdit() {
+            return appState.currentUser && (appState.currentUser.role === "admin" || appState.currentUser.role === "editor");
+        }
+
+        function canUserDelete() {
+            return appState.currentUser && appState.currentUser.role === "admin";
+        }
+
+        function getRoleLabel(role) {
+            if (role === "admin") return "Trưởng Tộc (Admin)";
+            if (role === "editor") return "Thư Ký Họ (Editor)";
+            return "Thành Viên (Viewer)";
+        }
+
+        function addAuditLog(action, detail) {
+            const actor = appState.currentUser ? `${appState.currentUser.username} (${getRoleLabel(appState.currentUser.role)})` : "Hệ thống / Khách";
+            appState.auditLogs.unshift({
+                id: Date.now() + Math.random(),
+                time: new Date().toLocaleString("vi-VN"),
+                actor,
+                action,
+                detail
+            });
+            if (appState.auditLogs.length > 150) appState.auditLogs.pop();
+            localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(appState.auditLogs));
+        }
+
+        // =========================================================================
+        // 4. THUẬT TOÁN DÀN TRANG CÂY PHẢ HỆ PHỨC TẠP (ĐA PHU/ĐA THÊ & CON CHUNG/RIÊNG)
+        // =========================================================================
+        const LAYOUT = {
+            CARD_WIDTH: 204,
+            CARD_HEIGHT: 118,
+            SPOUSE_GAP: 34,     // Khoảng cách giữa các vợ/chồng
+            SIBLING_GAP: 46,    // Khoảng cách ngang giữa các nhánh con
+            LEVEL_HEIGHT: 215   // Khoảng cách dọc giữa các thế hệ
+        };
+
+        let viewState = { scale: 1, panX: 0, panY: 40, isDragging: false, startX: 0, startY: 0 };
+
+        function calculateTreeLayout() {
+            const positions = {};
+            const connections = [];
+            const generationsSet = new Set();
+
+            const td = appState.treeData;
+            if (!td || !td.rootId || !td.members[td.rootId]) {
+                return { positions, connections, totalWidth: 0, totalHeight: 0, generations: [] };
+            }
+
+            const unitWidths = {};
+
+            // Bước 1: Tính chiều rộng đệ quy của từng cụm gia đình (Người chính + Tất cả vợ/chồng + Các con)
+            function computeSubtreeWidth(memberId) {
+                const member = td.members[memberId];
+                if (!member) return 0;
+
+                const spouses = (member.spouseIds || []).filter(sid => td.members[sid]);
+                const numInUnit = 1 + spouses.length;
+                const coupleClusterWidth = numInUnit * LAYOUT.CARD_WIDTH + (numInUnit - 1) * LAYOUT.SPOUSE_GAP;
+
+                const validChildren = (member.childrenIds || []).filter(cid => td.members[cid]);
+                if (validChildren.length === 0) {
+                    unitWidths[memberId] = coupleClusterWidth;
+                    return coupleClusterWidth;
+                }
+
+                let childrenTotalWidth = 0;
+                validChildren.forEach((cid, idx) => {
+                    childrenTotalWidth += computeSubtreeWidth(cid);
+                    if (idx < validChildren.length - 1) childrenTotalWidth += LAYOUT.SIBLING_GAP;
+                });
+
+                unitWidths[memberId] = Math.max(coupleClusterWidth, childrenTotalWidth);
+                return unitWidths[memberId];
+            }
+
+            const totalTreeWidth = computeSubtreeWidth(td.rootId);
+
+            // Bước 2: Gán tọa độ và vẽ đường nối chính xác theo từng cặp Cha-Mẹ (Con chung / Con riêng)
+            function assignCoordinates(memberId, leftX, depth) {
+                const member = td.members[memberId];
+                if (!member) return;
+
+                const gen = Number(member.generation) || (depth + 1);
+                generationsSet.add(gen);
+
+                const subtreeW = unitWidths[memberId];
+                const spouses = (member.spouseIds || []).filter(sid => td.members[sid]);
+                const numInUnit = 1 + spouses.length;
+                const coupleClusterWidth = numInUnit * LAYOUT.CARD_WIDTH + (numInUnit - 1) * LAYOUT.SPOUSE_GAP;
+
+                const clusterStartX = leftX + (subtreeW - coupleClusterWidth) / 2;
+                const y = depth * LAYOUT.LEVEL_HEIGHT + 35;
+
+                // Vị trí người trực hệ chính
+                positions[memberId] = { x: clusterStartX, y: y };
+
+                // Vị trí từng người phối ngẫu (Vợ cả, vợ kế, chồng trước, chồng sau...) xếp nối tiếp sang phải
+                const spouseJoinMidpoints = {}; // Lưu tọa độ điểm giữa đường hôn nhân của từng vợ/chồng
+                let prevX = clusterStartX;
+
+                spouses.forEach((sid, idx) => {
+                    const spouseX = prevX + LAYOUT.CARD_WIDTH + LAYOUT.SPOUSE_GAP;
+                    positions[sid] = { x: spouseX, y: y };
+
+                    const linkStartX = prevX + LAYOUT.CARD_WIDTH;
+                    const linkEndX = spouseX;
+                    const midX = (linkStartX + linkEndX) / 2;
+                    const midY = y + LAYOUT.CARD_HEIGHT / 2;
+
+                    spouseJoinMidpoints[sid] = { x: midX, y: midY };
+
+                    // Vẽ đường nối hôn nhân kèm số thứ tự cuộc hôn nhân (1, 2...)
+                    connections.push({
+                        type: "spouse",
+                        x1: linkStartX,
+                        y1: midY,
+                        x2: linkEndX,
+                        y2: midY,
+                        order: spouses.length > 1 ? (idx + 1) : null
+                    });
+
+                    prevX = spouseX;
+                });
+
+                // Sắp xếp các con phía dưới và nối đúng nguồn gốc (Con chung với vợ/chồng nào hay Con riêng)
+                const validChildren = (member.childrenIds || []).filter(cid => td.members[cid]);
+                if (validChildren.length > 0) {
+                    // Nhóm các con theo coParentId để đường nối gọn gàng, không chồng chéo
+                    let childrenTotalWidth = 0;
+                    validChildren.forEach((cid, idx) => {
+                        childrenTotalWidth += unitWidths[cid] + (idx < validChildren.length - 1 ? LAYOUT.SIBLING_GAP : 0);
+                    });
+
+                    let currentChildLeftX = leftX + (subtreeW - childrenTotalWidth) / 2;
+                    const childGroups = {}; // key: coParentId || 'DEFAULT' -> array of { x, y }
+
+                    validChildren.forEach((cid) => {
+                        assignCoordinates(cid, currentChildLeftX, depth + 1);
+                        const childObj = td.members[cid];
+                        const childPos = positions[cid];
+
+                        // Xác định người con này thuộc cặp phối ngẫu nào
+                        let groupKey = "SINGLE";
+                        if (childObj.coParentId && childObj.coParentId !== "PRIVATE" && spouseJoinMidpoints[childObj.coParentId]) {
+                            groupKey = childObj.coParentId;
+                        } else if (!childObj.coParentId && spouses.length === 1) {
+                            // Tương thích ngược nếu chỉ có 1 vợ/chồng
+                            groupKey = spouses[0];
+                        }
+
+                        if (!childGroups[groupKey]) childGroups[groupKey] = [];
+                        childGroups[groupKey].push({
+                            x: childPos.x + LAYOUT.CARD_WIDTH / 2,
+                            y: childPos.y
+                        });
+
+                        currentChildLeftX += unitWidths[cid] + LAYOUT.SIBLING_GAP;
+                    });
+
+                    // Vẽ đường huyết thống cho từng nhóm con (tạo độ cao thanh ngang lệch nhẹ nếu có nhiều vợ/chồng để dễ nhìn)
+                    const groupKeys = Object.keys(childGroups);
+                    const baseMidY = y + LAYOUT.CARD_HEIGHT + (LAYOUT.LEVEL_HEIGHT - LAYOUT.CARD_HEIGHT) * 0.48;
+
+                    groupKeys.forEach((gKey, gIdx) => {
+                        const targets = childGroups[gKey];
+                        const isPrivateChild = gKey === "SINGLE";
+
+                        // Điểm xuất phát từ trên xuống
+                        let originX, originY;
+                        if (!isPrivateChild && spouseJoinMidpoints[gKey]) {
+                            originX = spouseJoinMidpoints[gKey].x;
+                            originY = spouseJoinMidpoints[gKey].y;
+                        } else {
+                            // Con riêng hoặc cha/mẹ đơn thân: xuất phát từ đáy thẻ người trực hệ
+                            originX = clusterStartX + LAYOUT.CARD_WIDTH / 2;
+                            originY = y + LAYOUT.CARD_HEIGHT;
+                        }
+
+                        // Nếu có nhiều nhóm con (VD: con vợ cả, con vợ kế, con riêng), tách độ cao thanh ngang 14px để không đè đường vẽ
+                        const offsetStep = (gIdx - (groupKeys.length - 1) / 2) * 14;
+                        const branchY = baseMidY + offsetStep;
+
+                        // 1. Nhánh dọc từ điểm hôn nhân (hoặc cha/mẹ) xuống thanh ngang
+                        connections.push({
+                            type: isPrivateChild ? "private-stem" : "parent-stem",
+                            x1: originX,
+                            y1: originY,
+                            x2: originX,
+                            y2: branchY
+                        });
+
+                        // 2. Thanh ngang nối các anh chị em cùng cha-mẹ
+                        const allX = [originX, ...targets.map(t => t.x)];
+                        const minX = Math.min(...allX);
+                        const maxX = Math.max(...allX);
+                        if (maxX > minX) {
+                            connections.push({
+                                type: isPrivateChild ? "private-bar" : "sibling-bar",
+                                x1: minX,
+                                y1: branchY,
+                                x2: maxX,
+                                y2: branchY
+                            });
+                        }
+
+                        // 3. Nhánh dọc xuống từng người con
+                        targets.forEach(t => {
+                            connections.push({
+                                type: isPrivateChild ? "private-stem" : "child-stem",
+                                x1: t.x,
+                                y1: branchY,
+                                x2: t.x,
+                                y2: t.y
+                            });
+                        });
+                    });
+                }
+            }
+
+            assignCoordinates(td.rootId, 60, 0);
+
+            const maxDepth = generationsSet.size;
+            return {
+                positions,
+                connections,
+                totalWidth: totalTreeWidth + 120,
+                totalHeight: maxDepth * LAYOUT.LEVEL_HEIGHT + 130,
+                generations: Array.from(generationsSet).sort((a, b) => a - b)
+            };
+        }
+
+        // =========================================================================
+        // 5. HIỂN THỊ SƠ ĐỒ CÂY RA GIAO DIỆN
+        // =========================================================================
+        function renderTree() {
+            const td = appState.treeData;
+            if (!td) return;
+
+            const nodesContainer = document.getElementById("tree-nodes");
+            const svgContainer = document.getElementById("tree-connections");
+            const emptyState = document.getElementById("empty-state");
+            const addRootBtn = document.getElementById("btn-add-root");
+
+            document.getElementById("family-title").textContent = td.clanTitle || "Gia Phả Dòng Họ";
+            updateStatistics();
+
+            const memberKeys = Object.keys(td.members);
+            if (memberKeys.length === 0 || !td.rootId || !td.members[td.rootId]) {
+                nodesContainer.innerHTML = "";
+                svgContainer.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                addRootBtn.classList.toggle("hidden", !canUserEdit());
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+            addRootBtn.classList.add("hidden");
+
+            const layout = calculateTreeLayout();
+
+            // Vẽ các đường nối SVG
+            let svgHTML = "";
+            layout.connections.forEach(conn => {
+                if (conn.type === "spouse") {
+                    const midX = (conn.x1 + conn.x2) / 2;
+                    svgHTML += `
+                        <line x1="${conn.x1}" y1="${conn.y1 - 2.5}" x2="${conn.x2}" y2="${conn.y2 - 2.5}" stroke="#8B1E1E" stroke-width="2" />
+                        <line x1="${conn.x1}" y1="${conn.y1 + 2.5}" x2="${conn.x2}" y2="${conn.y2 + 2.5}" stroke="#8B1E1E" stroke-width="2" />
+                        <circle cx="${midX}" cy="${conn.y1}" r="8" fill="#8B1E1E" stroke="#FBF7F0" stroke-width="1.5" />
+                        ${conn.order ? `<text x="${midX}" y="${conn.y1 + 3.5}" text-anchor="middle" fill="#FDE68A" font-size="9.5" font-weight="bold">${conn.order}</text>` : ""}
+                    `;
+                } else if (conn.type.startsWith("private")) {
+                    // Đường nét đứt màu vàng đồng cho con riêng
+                    svgHTML += `
+                        <line x1="${conn.x1}" y1="${conn.y1}" x2="${conn.x2}" y2="${conn.y2}" 
+                              stroke="#B8860B" stroke-width="2.2" stroke-dasharray="6,4" stroke-linecap="round" />
+                    `;
+                } else {
+                    // Đường liền màu nâu gỗ cho con chung
+                    svgHTML += `
+                        <line x1="${conn.x1}" y1="${conn.y1}" x2="${conn.x2}" y2="${conn.y2}" 
+                              stroke="#7A5C38" stroke-width="2.2" stroke-linecap="round" />
+                    `;
+                }
+            });
+            svgContainer.innerHTML = svgHTML;
+
+            // Vẽ các thẻ thành viên
+            let nodesHTML = "";
+            Object.entries(layout.positions).forEach(([id, pos]) => {
+                const m = td.members[id];
+                if (!m) return;
+
+                const isMale = m.gender === "male";
+                const isDeceased = Boolean(m.death && m.death.trim() !== "");
+                const isPrivate = m.coParentId === "PRIVATE";
+                const borderColor = isPrivate ? "border-amber-600/70" : (isMale ? "border-sky-800/45" : "border-rose-700/45");
+                const accentBg = isMale ? "bg-sky-900 text-sky-50" : "bg-rose-800 text-rose-50";
+                const cardBg = isDeceased ? "bg-stone-100/95" : "bg-paper-50/95";
+                const lifeSpan = `${m.birth ? m.birth.split("(")[0].trim() : "?"} - ${isDeceased ? m.death.split("(")[0].trim() : "Nay"}`;
+
+                nodesHTML += `
+                    <div id="node-${m.id}" 
+                         onclick="openDetailModal('${m.id}')"
+                         style="left: ${pos.x}px; top: ${pos.y}px; width: ${LAYOUT.CARD_WIDTH}px; height: ${LAYOUT.CARD_HEIGHT}px;"
+                         class="member-card absolute rounded-2xl border-2 ${borderColor} ${cardBg} p-2.5 cursor-pointer flex flex-col justify-between select-none group">
+                        
+                        <!-- Nhãn Đời thứ & Con riêng (nếu có) -->
+                        <div class="absolute -top-2.5 right-2 flex items-center gap-1">
+                            ${isPrivate ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-600 text-white shadow-xs">Con riêng</span>` : ""}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shadow-xs ${accentBg}">
+                                Đời ${m.generation || 1}
+                            </span>
+                        </div>
+
+                        <!-- Ảnh & Tên -->
+                        <div class="flex items-center gap-2.5 mt-1">
+                            <div class="relative shrink-0">
+                                <img src="${getAvatarUrl(m)}" alt="${escapeHtml(m.name)}"
+                                     onerror="this.src='${getDefaultSvgAvatar(m.gender)}'"
+                                     class="w-11 h-11 rounded-full object-cover border-2 ${isMale ? 'border-sky-700' : 'border-rose-600'} ${isDeceased ? 'grayscale-[45%]' : ''} bg-paper-200">
+                                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] text-white ${isMale ? 'bg-sky-700' : 'bg-rose-600'}">
+                                    <i class="fa-solid ${isMale ? 'fa-mars' : 'fa-venus'}"></i>
+                                </span>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h4 class="font-serif font-bold text-[13px] leading-tight text-paper-900 truncate group-hover:text-crimson-800 transition-colors" title="${escapeHtml(m.name)}">
+                                    ${escapeHtml(m.name)}
+                                </h4>
+                                <p class="text-[11px] font-medium text-crimson-700 truncate mt-0.5" title="${escapeHtml(m.role || '')}">
+                                    ${escapeHtml(m.role || (isMale ? 'Nam đinh' : 'Nữ giới'))}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Năm sinh - mất -->
+                        <div class="flex items-center justify-between pt-1.5 border-t border-paper-200 text-[11px] text-paper-800/85">
+                            <span class="truncate">
+                                <i class="fa-regular fa-calendar text-gold-600 mr-1"></i>${escapeHtml(lifeSpan)}
+                            </span>
+                            <span class="text-crimson-700 opacity-0 group-hover:opacity-100 transition-opacity font-bold text-[10px] shrink-0 ml-1">
+                                Phả ký <i class="fa-solid fa-angle-right"></i>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            nodesContainer.innerHTML = nodesHTML;
+            renderGenerationBadges(layout.generations);
+        }
+
+        function renderGenerationBadges(generations) {
+            const container = document.getElementById("generation-labels");
+            if (!generations || generations.length === 0) {
+                container.innerHTML = "";
+                return;
+            }
+            container.innerHTML = `
+                <div class="bg-paper-50/95 backdrop-blur border border-paper-300 rounded-xl px-3 py-1.5 shadow-xs text-[11px] font-medium text-paper-900 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-crimson-700"></span>
+                    <span>Quy mô: <strong>Đời 1</strong> → <strong>Đời ${Math.max(...generations)}</strong></span>
+                </div>
+            `;
+        }
+
+        function updateStatistics() {
+            const members = Object.values(appState.treeData.members);
+            document.getElementById("stat-total").textContent = members.length;
+            document.getElementById("stat-generations").textContent = members.reduce((max, m) => Math.max(max, Number(m.generation) || 1), 0);
+            document.getElementById("stat-male").textContent = members.filter(m => m.gender === "male").length;
+            document.getElementById("stat-female").textContent = members.filter(m => m.gender === "female").length;
+        }
+
+        // =========================================================================
+        // 6. XEM CHI TIẾT PHẢ KÝ & CRUD QUAN HỆ PHỨC TẠP (ĐA PHU/ĐA THÊ, CON CHUNG/RIÊNG)
+        // =========================================================================
+        function openDetailModal(memberId) {
+            const td = appState.treeData;
+            const m = td.members[memberId];
+            if (!m) return;
+
+            const isMale = m.gender === "male";
+            const isDeceased = Boolean(m.death && m.death.trim() !== "");
+            const parent = m.parentId ? td.members[m.parentId] : null;
+            const coParent = (m.coParentId && m.coParentId !== "PRIVATE") ? td.members[m.coParentId] : null;
+            const spouses = (m.spouseIds || []).map(id => td.members[id]).filter(Boolean);
+            const children = (m.childrenIds || []).map(id => td.members[id]).filter(Boolean);
+
+            // Kiểm tra xem người này là con dâu/con rể (không có parentId trực hệ nhưng là vợ/chồng của người trực hệ)
+            let directLineagePartner = null;
+            if (!m.parentId && m.id !== td.rootId && spouses.length > 0) {
+                directLineagePartner = spouses[0];
+            }
+
+            // Nếu là dâu/rể, liệt kê các con chung của họ với người trực hệ
+            let sharedChildrenWithPartner = [];
+            if (directLineagePartner && directLineagePartner.childrenIds) {
+                sharedChildrenWithPartner = directLineagePartner.childrenIds
+                    .map(cid => td.members[cid])
+                    .filter(c => c && c.coParentId === m.id);
+            }
+
+            // Hiển thị thông tin Cha & Mẹ rõ ràng (Con chung hay Con riêng)
+            let parentsHTML = "";
+            if (m.id === td.rootId) {
+                parentsHTML = `<span class="text-paper-800/70 italic">Thủy tổ khai sáng chi họ</span>`;
+            } else if (!parent) {
+                parentsHTML = `<span class="text-paper-800/70 italic">Ngoại tộc (Phối ngẫu nhập họ)</span>`;
+            } else {
+                const parentBtn = `<button onclick="openDetailModal('${parent.id}')" class="text-crimson-700 font-bold hover:underline">${escapeHtml(parent.name)}</button>`;
+                if (m.coParentId === "PRIVATE") {
+                    parentsHTML = `${parentBtn} <span class="ml-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-semibold">Con riêng</span>`;
+                } else if (coParent) {
+                    const coParentBtn = `<button onclick="openDetailModal('${coParent.id}')" class="text-crimson-700 font-bold hover:underline">${escapeHtml(coParent.name)}</button>`;
+                    parentsHTML = `${parentBtn} & ${coParentBtn} <span class="ml-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[11px] font-semibold">Con chung</span>`;
+                } else {
+                    parentsHTML = parentBtn;
+                }
+            }
+
+            // Hiển thị danh sách Vợ / Chồng (hỗ trợ 1 chồng nhiều vợ hoặc 1 vợ 2 chồng)
+            let spousesHTML = "";
+            if (spouses.length > 0) {
+                spousesHTML = `<div class="space-y-1.5 mt-1">` + spouses.map((s, idx) => {
+                    const orderTag = spouses.length > 1 ? `<span class="px-1.5 py-0.5 rounded bg-crimson-100 text-crimson-800 text-[10px] font-bold mr-1">Cuộc hôn nhân ${idx + 1}</span>` : "";
+                    return `<div>${orderTag}<button onclick="openDetailModal('${s.id}')" class="text-crimson-700 font-bold hover:underline">${escapeHtml(s.name)}</button> <span class="text-xs text-paper-800/70">(${escapeHtml(s.role || '')})</span></div>`;
+                }).join("") + `</div>`;
+            } else {
+                spousesHTML = `<span class="text-paper-800/60 italic">Chưa cập nhật</span>`;
+            }
+
+            // Hiển thị danh sách con cái kèm nhãn mẹ/cha tương ứng
+            let childrenHTML = "";
+            if (!directLineagePartner) {
+                if (children.length > 0) {
+                    childrenHTML = `<div class="flex flex-wrap gap-1.5 mt-1.5">` + children.map(c => {
+                        let tag = "";
+                        if (c.coParentId === "PRIVATE") tag = " (Con riêng)";
+                        else if (c.coParentId && td.members[c.coParentId] && spouses.length > 1) {
+                            tag = ` (Mẹ/Cha: ${td.members[c.coParentId].name.split(" ").pop()})`;
+                        }
+                        return `<button onclick="openDetailModal('${c.id}')" class="px-2.5 py-1 bg-white border border-paper-300 rounded-lg text-xs font-semibold hover:border-crimson-700 hover:text-crimson-800 transition">${escapeHtml(c.name)}<span class="text-[10px] font-normal text-paper-800/75">${escapeHtml(tag)}</span></button>`;
+                    }).join("") + `</div>`;
+                } else {
+                    childrenHTML = `<span class="text-paper-800/60 italic">Chưa có thông tin con cái</span>`;
+                }
+            } else {
+                if (sharedChildrenWithPartner.length > 0) {
+                    childrenHTML = `<div class="flex flex-wrap gap-1.5 mt-1.5">` + sharedChildrenWithPartner.map(c => 
+                        `<button onclick="openDetailModal('${c.id}')" class="px-2.5 py-1 bg-white border border-paper-300 rounded-lg text-xs font-semibold hover:border-crimson-700 transition">${escapeHtml(c.name)}</button>`
+                    ).join("") + `</div>`;
+                } else {
+                    childrenHTML = `<span class="text-paper-800/60 italic">Chưa có con chung được ghi nhận</span>`;
+                }
+            }
+
+            // Phân quyền các nút thao tác trong Modal
+            const allowEdit = canUserEdit();
+            const allowDelete = canUserDelete();
+
+            const actionButtonsHTML = `
+                <div class="pt-3.5 border-t border-paper-300 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-2">
+                        ${allowEdit ? (!directLineagePartner ? `
+                            <button onclick="openMemberFormModal('add-child', '${m.id}')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-child-reaching"></i> Thêm Con (Chung / Riêng)
+                            </button>
+                            <button onclick="openMemberFormModal('add-spouse', '${m.id}')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-heart-circle-plus"></i> Thêm Vợ / Chồng ${spouses.length > 0 ? '(Tái hôn / Kế)' : ''}
+                            </button>
+                        ` : `
+                            <button onclick="openMemberFormModal('add-child', '${directLineagePartner.id}', '${m.id}')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-child-reaching"></i> Thêm Con Chung Của Cặp Này
+                            </button>
+                        `) : `<span class="text-xs text-paper-800/60 italic"><i class="fa-solid fa-lock mr-1"></i>Bạn đang ở chế độ Chỉ xem</span>`}
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        ${allowEdit ? `
+                            <button onclick="openMemberFormModal('edit', '${m.id}')" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-pen-to-square"></i> Sửa
+                            </button>
+                        ` : ""}
+                        ${allowDelete ? `
+                            <button onclick="confirmDeleteMember('${m.id}')" class="px-3 py-2 rounded-xl bg-crimson-700 hover:bg-crimson-800 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-trash-can"></i> Xóa
+                            </button>
+                        ` : ""}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById("detail-content").innerHTML = `
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 pb-4 border-b border-paper-300">
+                    <img src="${getAvatarUrl(m)}" alt="${escapeHtml(m.name)}"
+                         onerror="this.src='${getDefaultSvgAvatar(m.gender)}'"
+                         class="w-24 h-24 rounded-2xl object-cover border-2 border-gold-500 shadow-md bg-paper-200 shrink-0">
+                    
+                    <div class="text-center sm:text-left flex-1">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 mb-1">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-crimson-800 text-amber-100">Đời thứ ${m.generation || 1}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isMale ? 'bg-sky-100 text-sky-900' : 'bg-rose-100 text-rose-900'}">${isMale ? 'Nam giới' : 'Nữ giới'}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${isDeceased ? 'bg-stone-200 text-stone-700' : 'bg-emerald-100 text-emerald-800'}">${isDeceased ? 'Đã mất' : 'Còn sống'}</span>
+                        </div>
+                        <h2 class="font-serif text-2xl font-bold text-paper-900">${escapeHtml(m.name)}</h2>
+                        <p class="text-sm font-bold text-crimson-700 mt-0.5">${escapeHtml(m.role || 'Thành viên trong họ')}</p>
+                        
+                        <div class="mt-2 space-y-1 text-xs sm:text-sm text-paper-800">
+                            <p><i class="fa-regular fa-calendar-days w-5 text-gold-600"></i> <strong>Sinh - Mất:</strong> ${escapeHtml(m.birth || 'Chưa rõ')} — ${isDeceased ? escapeHtml(m.death) : 'Còn sống'}</p>
+                            <p><i class="fa-solid fa-location-dot w-5 text-crimson-700"></i> <strong>Quê quán / Nơi ở:</strong> ${escapeHtml(m.hometown || 'Chưa cập nhật')}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quan hệ huyết thống & hôn nhân -->
+                <div class="py-4 border-b border-paper-300 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div class="bg-paper-100 p-3 rounded-xl border border-paper-200">
+                        <span class="font-bold text-paper-900 block mb-1"><i class="fa-solid fa-people-roof text-crimson-700 mr-1"></i> Thân phụ & Thân mẫu:</span>
+                        <div>${parentsHTML}</div>
+                    </div>
+
+                    <div class="bg-paper-100 p-3 rounded-xl border border-paper-200">
+                        <span class="font-bold text-paper-900 block mb-1"><i class="fa-solid fa-ring text-gold-600 mr-1"></i> Phu quân / Phu nhân (${spouses.length}):</span>
+                        ${spousesHTML}
+                    </div>
+
+                    <div class="sm:col-span-2 bg-paper-100 p-3 rounded-xl border border-paper-200">
+                        <span class="font-bold text-paper-900 block"><i class="fa-solid fa-children text-sky-700 mr-1"></i> Con cái (${!directLineagePartner ? children.length : sharedChildrenWithPartner.length}):</span>
+                        ${childrenHTML}
+                    </div>
+                </div>
+
+                <!-- Tiểu sử -->
+                <div class="py-3.5">
+                    <h4 class="font-serif font-bold text-sm text-paper-900 mb-1.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-open text-gold-600"></i> Tiểu Sử, Công Đức & Ghi Chép Hôn Nhân
+                    </h4>
+                    <div class="bg-white p-3.5 rounded-xl border border-paper-200 text-sm text-paper-800 leading-relaxed whitespace-pre-line">
+                        ${escapeHtml(m.bio || 'Chưa có ghi chép tiểu sử.')}
+                    </div>
+                </div>
+
+                ${actionButtonsHTML}
+            `;
+
+            openModal("detail-modal");
+        }
+
+        function openMemberFormModal(mode, targetId = null, preselectedCoParentId = null) {
+            if (!canUserEdit()) {
+                showToast("Bạn không có quyền thêm hoặc chỉnh sửa dữ liệu!", "error");
+                return;
+            }
+            closeModal("detail-modal");
+
+            const td = appState.treeData;
+            const form = document.getElementById("member-form");
+            form.reset();
+
+            document.getElementById("form-mode").value = mode;
+            document.getElementById("form-member-id").value = "";
+            document.getElementById("form-related-id").value = targetId || "";
+
+            const titleEl = document.getElementById("form-modal-title").querySelector("span");
+            const banner = document.getElementById("form-context-banner");
+            const bannerText = document.getElementById("form-context-text");
+            const coParentWrapper = document.getElementById("co-parent-wrapper");
+            const coParentSelect = document.getElementById("input-coparent");
+
+            coParentWrapper.classList.add("hidden");
+
+            if (mode === "add-root") {
+                titleEl.textContent = "Khởi Tạo Vị Thủy Tổ";
+                banner.classList.remove("hidden");
+                bannerText.textContent = "Tạo thành viên gốc đầu tiên (Đời 1) của dòng họ.";
+                document.getElementById("input-generation").value = 1;
+                document.getElementById("input-role").value = "Thủy Tổ (Đời 1)";
+            } 
+            else if (mode === "add-child") {
+                const parent = td.members[targetId];
+                titleEl.textContent = "Thêm Con Mới (Con Chung / Con Riêng)";
+                banner.classList.remove("hidden");
+                bannerText.textContent = `Thêm con cho: ${parent.name} (Đời ${parent.generation})`;
+                document.getElementById("input-generation").value = (Number(parent.generation) || 1) + 1;
+
+                // Hiển thị danh sách chọn Cha/Mẹ thứ 2 hoặc Con riêng
+                populateCoParentDropdown(parent, preselectedCoParentId);
+                coParentWrapper.classList.remove("hidden");
+            } 
+            else if (mode === "add-spouse") {
+                const partner = td.members[targetId];
+                const spouseCount = (partner.spouseIds || []).length;
+                titleEl.textContent = spouseCount > 0 ? `Thêm Vợ / Chồng Thứ ${spouseCount + 1}` : "Thêm Vợ / Chồng";
+                banner.classList.remove("hidden");
+                bannerText.textContent = `Thêm bạn đời cho: ${partner.name} (Đời ${partner.generation})`;
+                document.getElementById("input-generation").value = partner.generation || 1;
+                document.getElementById("input-gender").value = partner.gender === "male" ? "female" : "male";
+
+                if (partner.gender === "male") {
+                    document.getElementById("input-role").value = spouseCount === 0 ? "Vợ Cả" : `Vợ Kế (Thứ ${spouseCount + 1})`;
+                } else {
+                    document.getElementById("input-role").value = spouseCount === 0 ? "Chồng" : `Chồng Sau (Thứ ${spouseCount + 1})`;
+                }
+            } 
+            else if (mode === "edit") {
+                const m = td.members[targetId];
+                titleEl.textContent = "Chỉnh Sửa Thông Tin Thành Viên";
+                banner.classList.add("hidden");
+                document.getElementById("form-member-id").value = m.id;
+                document.getElementById("input-name").value = m.name || "";
+                document.getElementById("input-gender").value = m.gender || "male";
+                document.getElementById("input-role").value = m.role || "";
+                document.getElementById("input-generation").value = m.generation || 1;
+                document.getElementById("input-birth").value = m.birth || "";
+                document.getElementById("input-death").value = m.death || "";
+                document.getElementById("input-hometown").value = m.hometown || "";
+                document.getElementById("input-avatar").value = m.avatar || "";
+                document.getElementById("input-bio").value = m.bio || "";
+
+                // Nếu thành viên này có cha/mẹ trực hệ, cho phép thay đổi Cha/Mẹ thứ 2 (Con chung / Con riêng)
+                if (m.parentId && td.members[m.parentId]) {
+                    populateCoParentDropdown(td.members[m.parentId], m.coParentId);
+                    coParentWrapper.classList.remove("hidden");
+                }
+            }
+
+            openModal("form-modal");
+        }
+
+        function populateCoParentDropdown(directParent, selectedValue = null) {
+            const td = appState.treeData;
+            const select = document.getElementById("input-coparent");
+            const spouses = (directParent.spouseIds || []).map(sid => td.members[sid]).filter(Boolean);
+            const otherParentType = directParent.gender === "male" ? "Mẹ" : "Cha";
+
+            let optionsHTML = "";
+            spouses.forEach((sp, idx) => {
+                const label = `${otherParentType}: ${sp.name} (${sp.role || `Phối ngẫu ${idx + 1}`}) — Con chung`;
+                optionsHTML += `<option value="${sp.id}">${escapeHtml(label)}</option>`;
+            });
+            optionsHTML += `<option value="PRIVATE">Con riêng của ${escapeHtml(directParent.name)} (Không gắn với vợ/chồng nào)</option>`;
+
+            select.innerHTML = optionsHTML;
+            if (selectedValue) {
+                select.value = selectedValue;
+            } else if (spouses.length > 0) {
+                select.value = spouses[spouses.length - 1].id;
+            } else {
+                select.value = "PRIVATE";
+            }
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            if (!canUserEdit()) return;
+
+            const td = appState.treeData;
+            const mode = document.getElementById("form-mode").value;
+            const relatedId = document.getElementById("form-related-id").value;
+            const editId = document.getElementById("form-member-id").value;
+            const coParentVal = document.getElementById("input-coparent").value;
+
+            const memberPayload = {
+                name: document.getElementById("input-name").value.trim(),
+                gender: document.getElementById("input-gender").value,
+                role: document.getElementById("input-role").value.trim(),
+                generation: parseInt(document.getElementById("input-generation").value, 10) || 1,
+                birth: document.getElementById("input-birth").value.trim(),
+                death: document.getElementById("input-death").value.trim(),
+                hometown: document.getElementById("input-hometown").value.trim(),
+                avatar: document.getElementById("input-avatar").value.trim(),
+                bio: document.getElementById("input-bio").value.trim()
+            };
+
+            if (!memberPayload.name) return;
+
+            if (mode === "add-root") {
+                const newId = "m_" + Date.now();
+                td.members[newId] = {
+                    id: newId, ...memberPayload,
+                    spouseIds: [], parentId: null, coParentId: null, childrenIds: []
+                };
+                td.rootId = newId;
+                addAuditLog("ADD_ROOT", `Khởi tạo Thủy tổ: ${memberPayload.name}`);
+                showToast(`Đã khởi tạo Thủy tổ ${memberPayload.name}`);
+            } 
+            else if (mode === "add-child") {
+                const parent = td.members[relatedId];
+                if (!parent) return;
+                const newId = "m_" + Date.now();
+                td.members[newId] = {
+                    id: newId, ...memberPayload,
+                    spouseIds: [], parentId: parent.id, coParentId: coParentVal || "PRIVATE", childrenIds: []
+                };
+                parent.childrenIds = parent.childrenIds || [];
+                parent.childrenIds.push(newId);
+                const relationNote = coParentVal === "PRIVATE" ? "Con riêng" : "Con chung";
+                addAuditLog("ADD_CHILD", `Thêm ${relationNote}: ${memberPayload.name} (Cha/Mẹ: ${parent.name})`);
+                showToast(`Đã thêm ${memberPayload.name} (${relationNote})`);
+            } 
+            else if (mode === "add-spouse") {
+                const partner = td.members[relatedId];
+                if (!partner) return;
+                const newId = "m_" + Date.now();
+                td.members[newId] = {
+                    id: newId, ...memberPayload,
+                    spouseIds: [partner.id], parentId: null, coParentId: null, childrenIds: []
+                };
+                partner.spouseIds = partner.spouseIds || [];
+                partner.spouseIds.push(newId);
+                addAuditLog("ADD_SPOUSE", `Thêm vợ/chồng: ${memberPayload.name} cho ${partner.name}`);
+                showToast(`Đã thêm ${memberPayload.name}`);
+            } 
+            else if (mode === "edit") {
+                const existing = td.members[editId];
+                if (!existing) return;
+                Object.assign(existing, memberPayload);
+                if (existing.parentId && coParentVal) {
+                    existing.coParentId = coParentVal;
+                }
+                addAuditLog("EDIT_MEMBER", `Cập nhật thông tin: ${memberPayload.name}`);
+                showToast(`Đã cập nhật thông tin ${memberPayload.name}`);
+            }
+
+            await saveEncryptedTreeData();
+            closeModal("form-modal");
+            renderTree();
+        }
+
+        // XÓA THÀNH VIÊN (CHỈ TRƯỞNG TỘC / ADMIN MỚI ĐƯỢC QUYỀN)
+        function confirmDeleteMember(memberId) {
+            if (!canUserDelete()) {
+                showToast("Chỉ Trưởng Tộc (Admin) mới có quyền xóa thành viên!", "error");
+                return;
+            }
+            const td = appState.treeData;
+            const m = td.members[memberId];
+            if (!m) return;
+
+            closeModal("detail-modal");
+            const isRoot = memberId === td.rootId;
+            const hasChildren = m.childrenIds && m.childrenIds.length > 0;
+
+            document.getElementById("confirm-title").textContent = "Xác Nhận Xóa Thành Viên";
+            const actionsBox = document.getElementById("confirm-actions");
+
+            if (isRoot) {
+                document.getElementById("confirm-message").textContent = `"${m.name}" là Thủy tổ gốc. Xóa vị này sẽ xóa toàn bộ cây phả hệ hiện tại. Bạn có chắc chắn không?`;
+                actionsBox.innerHTML = `
+                    <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl bg-paper-200 text-xs font-semibold">Hủy bỏ</button>
+                    <button onclick="executeDelete('${memberId}', true)" class="px-4 py-2 rounded-xl bg-crimson-700 text-white text-xs font-semibold">Xóa Toàn Bộ Phả Hệ</button>
+                `;
+            } else if (hasChildren) {
+                document.getElementById("confirm-message").textContent = `Thành viên "${m.name}" đang có ${m.childrenIds.length} người con. Bạn muốn xóa toàn bộ nhánh con cháu này hay chỉ xóa cá nhân?`;
+                actionsBox.innerHTML = `
+                    <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl bg-paper-200 text-xs font-semibold">Hủy bỏ</button>
+                    <button onclick="executeDelete('${memberId}', true)" class="px-4 py-2 rounded-xl bg-crimson-700 text-white text-xs font-semibold">Xóa Cả Nhánh Con Cháu</button>
+                `;
+            } else {
+                document.getElementById("confirm-message").textContent = `Bạn có chắc chắn muốn xóa "${m.name}" khỏi gia phả? Hành động này sẽ được ghi vào Nhật ký kiểm toán.`;
+                actionsBox.innerHTML = `
+                    <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl bg-paper-200 text-xs font-semibold">Hủy bỏ</button>
+                    <button onclick="executeDelete('${memberId}', true)" class="px-4 py-2 rounded-xl bg-crimson-700 text-white text-xs font-semibold">Xác Nhận Xóa</button>
+                `;
+            }
+
+            openModal("confirm-modal");
+        }
+
+        async function executeDelete(memberId, recursive = true) {
+            closeModal("confirm-modal");
+            const td = appState.treeData;
+            const m = td.members[memberId];
+            if (!m) return;
+
+            const deletedName = m.name;
+            deleteMemberRecursive(memberId);
+            addAuditLog("DELETE_MEMBER", `Đã xóa thành viên (và nhánh liên quan): ${deletedName}`);
+            await saveEncryptedTreeData();
+            renderTree();
+            showToast(`Đã xóa ${deletedName} khỏi gia phả`);
+        }
+
+        function deleteMemberRecursive(id) {
+            const td = appState.treeData;
+            const m = td.members[id];
+            if (!m) return;
+
+            if (m.childrenIds && m.childrenIds.length > 0) {
+                [...m.childrenIds].forEach(cid => deleteMemberRecursive(cid));
+            }
+
+            // Nếu là người trực hệ, xóa luôn thẻ vợ/chồng gắn liền
+            if (m.parentId || id === td.rootId) {
+                if (m.spouseIds && m.spouseIds.length > 0) {
+                    [...m.spouseIds].forEach(sid => delete td.members[sid]);
+                }
+            } else {
+                // Nếu là dâu/rể (vợ/chồng), gỡ khỏi danh sách spouseIds của người trực hệ và chuyển các con chung thành con riêng
+                if (m.spouseIds) {
+                    m.spouseIds.forEach(pid => {
+                        const partner = td.members[pid];
+                        if (partner) {
+                            partner.spouseIds = (partner.spouseIds || []).filter(s => s !== id);
+                            (partner.childrenIds || []).forEach(cid => {
+                                if (td.members[cid] && td.members[cid].coParentId === id) {
+                                    td.members[cid].coParentId = "PRIVATE";
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+
+            if (m.parentId && td.members[m.parentId]) {
+                const parent = td.members[m.parentId];
+                parent.childrenIds = parent.childrenIds.filter(cid => cid !== id);
+            }
+
+            if (id === td.rootId) td.rootId = null;
+            delete td.members[id];
+        }
+
+        // =========================================================================
+        // 7. QUẢN TRỊ PHÂN QUYỀN, ĐỔI KHÓA MÃ HÓA & NHẬT KÝ KIỂM TOÁN (ADMIN)
+        // =========================================================================
+        function openSecurityModal() {
+            if (!canUserDelete()) return;
+            switchSecurityTab("users");
+            renderUsersList();
+            renderAuditLogsList();
+            openModal("security-modal");
+        }
+
+        function switchSecurityTab(tabName) {
+            ["users", "vault", "audit"].forEach(t => {
+                document.getElementById(`sec-tab-${t}`).classList.toggle("hidden", t !== tabName);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    btn.className = "sec-tab-btn px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-paper-50 text-crimson-800 border-t border-x border-paper-300";
+                } else {
+                    btn.className = "sec-tab-btn px-4 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-paper-800/70 hover:text-paper-900";
+                }
+            });
+        }
+
+        function renderUsersList() {
+            const container = document.getElementById("users-list-container");
+            container.innerHTML = appState.users.map(u => {
+                const isSelf = appState.currentUser && u.username === appState.currentUser.username;
+                return `
+                    <div class="bg-white border border-paper-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs sm:text-sm font-bold text-paper-900 flex items-center gap-1.5">
+                                <span>${escapeHtml(u.fullName)}</span>
+                                ${isSelf ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">Đang đăng nhập</span>` : ""}
+                            </div>
+                            <div class="text-[11px] text-paper-800/70">Tên đăng nhập: <code class="bg-paper-100 px-1 rounded">${escapeHtml(u.username)}</code></div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select onchange="changeUserRole('${u.username}', this.value)" ${isSelf ? "disabled" : ""}
+                                class="px-2.5 py-1.5 bg-paper-100 border border-paper-300 rounded-lg text-xs font-semibold">
+                                <option value="admin" ${u.role === "admin" ? "selected" : ""}>Trưởng Tộc (Admin)</option>
+                                <option value="editor" ${u.role === "editor" ? "selected" : ""}>Thư Ký Họ (Editor)</option>
+                                <option value="viewer" ${u.role === "viewer" ? "selected" : ""}>Thành Viên (Viewer)</option>
+                            </select>
+                            ${!isSelf ? `
+                                <button onclick="deleteUserAccount('${u.username}')" class="p-1.5 rounded-lg text-crimson-700 hover:bg-red-50" title="Thu hồi tài khoản">
+                                    <i class="fa-solid fa-user-xmark"></i>
+                                </button>
+                            ` : ""}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function handleAddUser(e) {
+            e.preventDefault();
+            const fullName = document.getElementById("new-user-fullname").value.trim();
+            const username = document.getElementById("new-user-username").value.trim().toLowerCase();
+            const password = document.getElementById("new-user-password").value;
+            const role = document.getElementById("new-user-role").value;
+
+            if (appState.users.some(u => u.username.toLowerCase() === username)) {
+                showToast("Tên đăng nhập đã tồn tại!", "error");
+                return;
+            }
+
+            appState.users.push({
+                username,
+                fullName,
+                role,
+                passwordHash: await CryptoVault.hashPassword(password),
+                createdAt: new Date().toISOString()
+            });
+
+            localStorage.setItem(STORAGE_KEYS.USERS_DB, JSON.stringify(appState.users));
+            addAuditLog("CREATE_USER", `Cấp tài khoản "${username}" với quyền ${getRoleLabel(role)}`);
+            e.target.reset();
+            renderUsersList();
+            renderAuditLogsList();
+            showToast(`Đã tạo tài khoản ${username}`);
+        }
+
+        function changeUserRole(username, newRole) {
+            const user = appState.users.find(u => u.username === username);
+            if (!user) return;
+            user.role = newRole;
+            localStorage.setItem(STORAGE_KEYS.USERS_DB, JSON.stringify(appState.users));
+            addAuditLog("CHANGE_ROLE", `Thay đổi quyền của "${username}" thành ${getRoleLabel(newRole)}`);
+            renderAuditLogsList();
+            showToast(`Đã cập nhật quyền cho ${username}`);
+        }
+
+        function deleteUserAccount(username) {
+            appState.users = appState.users.filter(u => u.username !== username);
+            localStorage.setItem(STORAGE_KEYS.USERS_DB, JSON.stringify(appState.users));
+            addAuditLog("DELETE_USER", `Thu hồi tài khoản "${username}"`);
+            renderUsersList();
+            renderAuditLogsList();
+            showToast(`Đã xóa tài khoản ${username}`);
+        }
+
+        async function handleChangeVaultKey(e) {
+            e.preventDefault();
+            const k1 = document.getElementById("new-vault-key").value;
+            const k2 = document.getElementById("confirm-vault-key").value;
+
+            if (k1 !== k2) {
+                showToast("Mật khẩu Chủ xác nhận không khớp!", "error");
+                return;
+            }
+
+            appState.vaultKey = k1;
+            await saveEncryptedTreeData();
+            addAuditLog("CHANGE_VAULT_KEY", "Đã thay đổi Mật khẩu Chủ và tái mã hóa toàn bộ dữ liệu AES-256");
+            e.target.reset();
+            renderAuditLogsList();
+            showToast("Đã đổi Mật khẩu Chủ & Mã hóa lại toàn bộ gia phả!");
+        }
+
+        function renderAuditLogsList() {
+            const container = document.getElementById("audit-log-container");
+            if (appState.auditLogs.length === 0) {
+                container.innerHTML = `<div class="p-4 text-center text-paper-800/60">Chưa có ghi nhận nhật ký nào.</div>`;
+                return;
+            }
+            container.innerHTML = appState.auditLogs.map(log => `
+                <div class="p-2.5 flex items-start justify-between gap-2 hover:bg-paper-50">
+                    <div>
+                        <span class="font-bold text-crimson-800">[${escapeHtml(log.action)}]</span>
+                        <span class="text-paper-900">${escapeHtml(log.detail)}</span>
+                        <div class="text-[11px] text-paper-800/70 mt-0.5">Thực hiện bởi: <strong>${escapeHtml(log.actor)}</strong></div>
+                    </div>
+                    <span class="text-[10px] font-mono text-paper-800/70 shrink-0">${escapeHtml(log.time)}</span>
+                </div>
+            `).join("");
+        }
+
+        function clearAuditLogs() {
+            appState.auditLogs = [];
+            localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify([]));
+            renderAuditLogsList();
+            showToast("Đã làm sạch nhật ký cũ");
+        }
+
+        // =========================================================================
+        // 8. XUẤT / NHẬP TỆP SAO LƯU MÃ HÓA (.ENC.JSON) & KHÔI PHỤC
+        // =========================================================================
+        async function exportEncryptedJSON() {
+            if (!canUserDelete()) return;
+            const encryptedPkg = await CryptoVault.encryptData(appState.treeData, appState.vaultKey);
+            const blob = new Blob([JSON.stringify(encryptedPkg, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const safeName = removeVietnameseTones(appState.treeData.clanTitle || "gia_pha").replace(/\s+/g, "_").toLowerCase();
+            a.href = url;
+            a.download = `${safeName}_${new Date().toISOString().slice(0, 10)}.enc.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            addAuditLog("EXPORT_ENCRYPTED", "Xuất tệp sao lưu gia phả đã mã hóa AES-256 (.enc.json)");
+            showToast("Đã xuất tệp sao lưu mã hóa (.enc.json)!");
+        }
+
+        function importEncryptedJSON(event) {
+            if (!canUserDelete()) return;
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsedPkg = JSON.parse(e.target.result);
+                    const decrypted = await CryptoVault.decryptData(parsedPkg, appState.vaultKey);
+                    if (!decrypted || typeof decrypted.members !== "object") {
+                        throw new Error("Dữ liệu giải mã không hợp lệ");
+                    }
+                    appState.treeData = decrypted;
+                    await saveEncryptedTreeData();
+                    addAuditLog("IMPORT_ENCRYPTED", `Nhập thành công tệp sao lưu mã hóa "${file.name}"`);
+                    renderTree();
+                    resetView(true);
+                    showToast("Giải mã & Nhập dữ liệu thành công!");
+                } catch (err) {
+                    showToast("Không thể giải mã tệp! Sai Mật khẩu Chủ hoặc tệp bị hỏng.", "error");
+                }
+                event.target.value = "";
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmResetSample() {
+            closeModal("security-modal");
+            document.getElementById("confirm-title").textContent = "Nạp Dữ Liệu Mẫu Đa Thế Hệ";
+            document.getElementById("confirm-message").textContent = "Dữ liệu hiện tại sẽ được thay thế bằng bộ dữ liệu mẫu Họ Nguyễn Văn (minh họa 1 chồng 2 vợ, 1 vợ 2 chồng, con chung và con riêng).";
+            document.getElementById("confirm-actions").innerHTML = `
+                <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl bg-paper-200 text-xs font-semibold">Hủy bỏ</button>
+                <button onclick="executeResetSample()" class="px-4 py-2 rounded-xl bg-crimson-700 text-white text-xs font-semibold">Đồng Ý Nạp Mẫu</button>
+            `;
+            openModal("confirm-modal");
+        }
+
+        async function executeResetSample() {
+            closeModal("confirm-modal");
+            appState.treeData = JSON.parse(JSON.stringify(SAMPLE_TREE_DATA));
+            await saveEncryptedTreeData();
+            addAuditLog("RESET_SAMPLE", "Khôi phục dữ liệu mẫu đa phối ngẫu (4 đời)");
+            renderTree();
+            resetView(true);
+            showToast("Đã nạp dữ liệu mẫu thành công!");
+        }
+
+        function factoryResetVault() {
+            localStorage.removeItem(STORAGE_KEYS.ENCRYPTED_VAULT);
+            localStorage.removeItem(STORAGE_KEYS.USERS_DB);
+            localStorage.removeItem(STORAGE_KEYS.AUDIT_LOGS);
+            initSecurityDatabase().then(() => {
+                document.getElementById("login-vault-key").value = DEFAULT_VAULT_KEY;
+                showToast("Đã khôi phục hệ thống & mật khẩu về mặc định!");
+            });
+        }
+
+        function openEditClanModal() {
+            if (!canUserEdit()) return;
+            document.getElementById("input-clan-title").value = appState.treeData.clanTitle || "";
+            openModal("clan-modal");
+        }
+
+        async function saveClanTitle(e) {
+            e.preventDefault();
+            const val = document.getElementById("input-clan-title").value.trim();
+            if (val) {
+                appState.treeData.clanTitle = val;
+                await saveEncryptedTreeData();
+                addAuditLog("RENAME_CLAN", `Đổi tên gia phả thành "${val}"`);
+                renderTree();
+                showToast("Đã cập nhật tên gia phả");
+            }
+            closeModal("clan-modal");
+        }
+
+        // =========================================================================
+        // 9. PAN, ZOOM & TÌM KIẾM THÀNH VIÊN
+        // =========================================================================
+        function setupPanAndZoom() {
+            const viewport = document.getElementById("tree-viewport");
+            const canvas = document.getElementById("tree-canvas");
+
+            viewport.addEventListener("mousedown", (e) => {
+                if (e.target.closest(".member-card") || e.target.closest("button")) return;
+                viewState.isDragging = true;
+                viewState.startX = e.clientX - viewState.panX;
+                viewState.startY = e.clientY - viewState.panY;
+                canvas.classList.remove("smooth-transition");
+            });
+
+            window.addEventListener("mousemove", (e) => {
+                if (!viewState.isDragging) return;
+                viewState.panX = e.clientX - viewState.startX;
+                viewState.panY = e.clientY - viewState.startY;
+                applyTransform();
+            });
+
+            window.addEventListener("mouseup", () => { viewState.isDragging = false; });
+
+            viewport.addEventListener("touchstart", (e) => {
+                if (e.touches.length === 1 && !e.target.closest(".member-card")) {
+                    viewState.isDragging = true;
+                    viewState.startX = e.touches[0].clientX - viewState.panX;
+                    viewState.startY = e.touches[0].clientY - viewState.panY;
+                    canvas.classList.remove("smooth-transition");
+                }
+            }, { passive: true });
+
+            viewport.addEventListener("touchmove", (e) => {
+                if (viewState.isDragging && e.touches.length === 1) {
+                    viewState.panX = e.touches[0].clientX - viewState.startX;
+                    viewState.panY = e.touches[0].clientY - viewState.startY;
+                    applyTransform();
+                }
+            }, { passive: true });
+
+            viewport.addEventListener("touchend", () => { viewState.isDragging = false; });
+
+            viewport.addEventListener("wheel", (e) => {
+                e.preventDefault();
+                canvas.classList.remove("smooth-transition");
+                const rect = viewport.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+                const newScale = Math.min(Math.max(viewState.scale * zoomFactor, 0.25), 2.2);
+
+                viewState.panX = mouseX - (mouseX - viewState.panX) * (newScale / viewState.scale);
+                viewState.panY = mouseY - (mouseY - viewState.panY) * (newScale / viewState.scale);
+                viewState.scale = newScale;
+                applyTransform();
+            }, { passive: false });
+        }
+
+        function applyTransform() {
+            const canvas = document.getElementById("tree-canvas");
+            canvas.style.transform = `translate(${viewState.panX}px, ${viewState.panY}px) scale(${viewState.scale})`;
+            document.getElementById("zoom-level").textContent = `${Math.round(viewState.scale * 100)}%`;
+        }
+
+        function zoomIn() {
+            const viewport = document.getElementById("tree-viewport");
+            document.getElementById("tree-canvas").classList.add("smooth-transition");
+            const cx = viewport.clientWidth / 2, cy = viewport.clientHeight / 2;
+            const newScale = Math.min(viewState.scale * 1.2, 2.2);
+            viewState.panX = cx - (cx - viewState.panX) * (newScale / viewState.scale);
+            viewState.panY = cy - (cy - viewState.panY) * (newScale / viewState.scale);
+            viewState.scale = newScale;
+            applyTransform();
+        }
+
+        function zoomOut() {
+            const viewport = document.getElementById("tree-viewport");
+            document.getElementById("tree-canvas").classList.add("smooth-transition");
+            const cx = viewport.clientWidth / 2, cy = viewport.clientHeight / 2;
+            const newScale = Math.max(viewState.scale * 0.8, 0.25);
+            viewState.panX = cx - (cx - viewState.panX) * (newScale / viewState.scale);
+            viewState.panY = cy - (cy - viewState.panY) * (newScale / viewState.scale);
+            viewState.scale = newScale;
+            applyTransform();
+        }
+
+        function resetView(smooth = true) {
+            const viewport = document.getElementById("tree-viewport");
+            const canvas = document.getElementById("tree-canvas");
+            canvas.classList.toggle("smooth-transition", smooth);
+
+            const layout = calculateTreeLayout();
+            if (layout.totalWidth === 0) {
+                viewState.scale = 1; viewState.panX = 0; viewState.panY = 0;
+                applyTransform();
+                return;
+            }
+
+            const fitScale = Math.min(0.95, (viewport.clientWidth - 40) / layout.totalWidth);
+            viewState.scale = Math.max(0.42, fitScale);
+            viewState.panX = (viewport.clientWidth - layout.totalWidth * viewState.scale) / 2;
+            viewState.panY = 35;
+            applyTransform();
+        }
+
+        function setupSearch() {
+            const input = document.getElementById("search-input");
+            const resultsBox = document.getElementById("search-results");
+            const clearBtn = document.getElementById("clear-search-btn");
+
+            input.addEventListener("input", () => {
+                if (!appState.treeData) return;
+                const query = removeVietnameseTones(input.value.trim().toLowerCase());
+                if (!query) {
+                    resultsBox.classList.add("hidden");
+                    clearBtn.classList.add("hidden");
+                    return;
+                }
+
+                clearBtn.classList.remove("hidden");
+                const matches = Object.values(appState.treeData.members).filter(m => {
+                    const normName = removeVietnameseTones((m.name || "").toLowerCase());
+                    const normRole = removeVietnameseTones((m.role || "").toLowerCase());
+                    return normName.includes(query) || normRole.includes(query);
+                });
+
+                if (matches.length === 0) {
+                    resultsBox.innerHTML = `<div class="p-3 text-xs text-paper-800/70 text-center">Không tìm thấy thành viên phù hợp</div>`;
+                } else {
+                    resultsBox.innerHTML = matches.map(m => `
+                        <button onclick="focusOnMember('${m.id}')" class="w-full px-3.5 py-2.5 text-left hover:bg-paper-100 flex items-center justify-between gap-2 transition">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img src="${getAvatarUrl(m)}" onerror="this.src='${getDefaultSvgAvatar(m.gender)}'" class="w-8 h-8 rounded-full object-cover border border-paper-300 shrink-0">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-paper-900 truncate">${escapeHtml(m.name)}</div>
+                                    <div class="text-[11px] text-paper-800/75 truncate">${escapeHtml(m.role || '')}</div>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full bg-crimson-100 text-crimson-800 text-[10px] font-bold shrink-0">Đời ${m.generation}</span>
+                        </button>
+                    `).join("");
+                }
+                resultsBox.classList.remove("hidden");
+            });
+
+            document.addEventListener("click", (e) => {
+                if (!e.target.closest("#search-input") && !e.target.closest("#search-results")) {
+                    resultsBox.classList.add("hidden");
+                }
+            });
+        }
+
+        function clearSearch() {
+            document.getElementById("search-input").value = "";
+            document.getElementById("search-results").classList.add("hidden");
+            document.getElementById("clear-search-btn").classList.add("hidden");
+        }
+
+        function focusOnMember(memberId) {
+            clearSearch();
+            const nodeEl = document.getElementById(`node-${memberId}`);
+            if (!nodeEl) return;
+
+            document.querySelectorAll(".highlight-member").forEach(el => el.classList.remove("highlight-member"));
+            const viewport = document.getElementById("tree-viewport");
+            document.getElementById("tree-canvas").classList.add("smooth-transition");
+
+            const nodeLeft = parseFloat(nodeEl.style.left);
+            const nodeTop = parseFloat(nodeEl.style.top);
+            const targetScale = Math.max(viewState.scale, 1);
+
+            viewState.scale = targetScale;
+            viewState.panX = viewport.clientWidth / 2 - (nodeLeft + LAYOUT.CARD_WIDTH / 2) * targetScale;
+            viewState.panY = viewport.clientHeight / 2 - (nodeTop + LAYOUT.CARD_HEIGHT / 2) * targetScale;
+            applyTransform();
+
+            nodeEl.classList.add("highlight-member");
+            setTimeout(() => nodeEl.classList.remove("highlight-member"), 4500);
+        }
+
+        // =========================================================================
+        // 10. TIỆN ÍCH CHUNG
+        // =========================================================================
+        function getAvatarUrl(member) {
+            return (member.avatar && member.avatar.trim() !== "") ? member.avatar.trim() : getDefaultSvgAvatar(member.gender);
+        }
+
+        function getDefaultSvgAvatar(gender) {
+            if (gender === "female") {
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fce7f3"/><circle cx="50" cy="36" r="18" fill="#9f1239"/><path d="M22 92 C22 66, 78 66, 78 92 Z" fill="#be123c"/><circle cx="50" cy="38" r="14" fill="#fed7aa"/><path d="M36 36 C36 22, 64 22, 64 36 C64 30, 36 30, 36 36 Z" fill="#1e1b18"/></svg>`;
+                return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+            } else {
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e0f2fe"/><path d="M20 92 C20 65, 80 65, 80 92 Z" fill="#0369a1"/><circle cx="50" cy="38" r="15" fill="#fed7aa"/><path d="M35 34 C35 20, 65 20, 65 34 C60 27, 40 27, 35 34 Z" fill="#1e1b18"/></svg>`;
+                return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+            }
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+        function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const bg = type === "error" ? "bg-crimson-800 text-white border border-red-400" : "bg-paper-900 text-amber-100 border border-gold-500";
+            const icon = type === "error" ? "fa-circle-exclamation" : "fa-shield-check text-amber-400";
+
+            toast.className = `${bg} px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove("opacity-0", "translate-y-2"));
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "-translate-y-2");
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function removeVietnameseTones(str) {
+            return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+        }
+
+        // Khởi chạy hệ thống
+        window.onload = async function() {
+            await initSecurityDatabase();
+            setupPanAndZoom();
+            setupSearch();
+        };
+    </script>
+</body>
+</html>
