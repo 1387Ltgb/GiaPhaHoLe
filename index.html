@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gia Phả Đa Gốc</title>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      background: #f8fafc;
+      color: #1e293b;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    svg { width: 100vw; height: 100vh; cursor: grab; display: block; }
+    svg:active { cursor: grabbing; }
+
+    /* Login Overlay */
+    #login-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #e2e8f0 0%, #f8fafc 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+    .login-box {
+      background: #ffffff;
+      padding: 2rem;
+      border-radius: 1.25rem;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+      width: 100%;
+      max-width: 370px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    .login-box h2 { margin: 0 0 8px; color: #0f172a; font-size: 1.5rem; }
+    .login-hint {
+      font-size: 12px;
+      color: #475569;
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      border: 1px solid #e2e8f0;
+      text-align: left;
+      line-height: 1.55;
+    }
+    .input-group { position: relative; margin-bottom: 12px; }
+    .input-group i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+    .login-box input {
+      width: 100%;
+      padding: 12px 12px 12px 40px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    .login-box input:focus { border-color: #3b82f6; }
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      transition: background 0.2s;
+    }
+    .btn-login:hover { background: #1d4ed8; }
+
+    /* Tree Nodes & Links */
+    .node rect {
+      stroke-width: 1.6px;
+      rx: 8;
+      ry: 8;
+      fill: #ffffff;
+      filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.06));
+      cursor: pointer;
+      transition: fill 0.2s ease, stroke-width 0.2s ease;
+    }
+    .node.matched rect.main-rect {
+      fill: #fef9c3;
+      stroke-width: 2.6px;
+    }
+    .group-boundary {
+      fill: rgba(16, 185, 129, 0.03);
+      stroke: #10b981;
+      stroke-width: 1.5px;
+      stroke-dasharray: 5, 5;
+      rx: 12;
+      ry: 12;
+      pointer-events: none;
+    }
+    .node text { font-size: 12px; font-weight: 600; fill: #1e293b; pointer-events: none; }
+    .vertical-text { writing-mode: vertical-rl; text-orientation: mixed; }
+    .horizontal-text { writing-mode: horizontal-tb; }
+    .node .top-label { font-size: 10.5px; font-weight: 700; fill: #dc2626; text-anchor: middle; }
+    .link { fill: none; stroke: #94a3b8; stroke-width: 1.5px; opacity: 0.7; transition: all 0.35s ease; }
+    .spouse-link { fill: none; stroke: #fb7185; stroke-width: 2px; stroke-dasharray: 3; }
+
+    /* Top Bar: Root Selector & Search */
+    #top-bar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+    .top-panel {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      padding: 7px 10px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    #root-select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-weight: 700;
+      outline: none;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 13px;
+    }
+    .role-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    #search-input {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      width: 185px;
+      outline: none;
+      background: #ffffff;
+    }
+    #search-input:focus { border-color: #2563eb; }
+
+    /* Floating Controls */
+    .controls {
+      position: fixed;
+      bottom: 22px;
+      right: 18px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1000;
+    }
+    .btn-tool {
+      width: 44px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      cursor: pointer;
+      color: #2563eb;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-tool:hover { background: #f1f5f9; transform: translateY(-1px); }
+    .btn-mini { width: 34px; height: 34px; font-size: 13px; }
+
+    .view-menu {
+      position: absolute;
+      bottom: 52px;
+      right: 0;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+      display: none;
+      min-width: 230px;
+      overflow: hidden;
+      z-index: 3000;
+      border: 1px solid #e2e8f0;
+    }
+    .view-menu div {
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #1e293b;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .view-menu div:last-child { border-bottom: none; }
+    .view-menu div:hover { background: #eff6ff; color: #2563eb; }
+    .view-menu div.active { background: #f0fdf4; color: #15803d; font-weight: 700; }
+
+    /* Tooltip, Modals, Context Menu, Toast */
+    #tooltip {
+      position: fixed;
+      display: none;
+      background: rgba(15, 23, 42, 0.95);
+      color: #ffffff;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      z-index: 5000;
+      max-width: 260px;
+      pointer-events: none;
+      line-height: 1.5;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+    #custom-modal, #logout-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 4000;
+      padding: 16px;
+    }
+    .modal-content {
+      background: #ffffff;
+      padding: 22px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+    }
+    .modal-content h3 { margin: 0 0 10px; color: #0f172a; font-size: 18px; }
+    .modal-content input, .modal-content select, .modal-content textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 7px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    #context-menu {
+      position: fixed;
+      display: none;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 5px 0;
+      min-width: 180px;
+      z-index: 2000;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+    }
+    .menu-item {
+      padding: 10px 14px;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #1e293b;
+    }
+    .menu-item:hover { background: #f8fafc; }
+
+    #save-toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 10px;
+      display: none;
+      z-index: 5500;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    #devtools-shield {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      text-align: center;
+      padding: 24px;
+    }
+    #devtools-shield i { font-size: 48px; color: #ef4444; margin-bottom: 14px; }
+    #devtools-shield h2 { margin: 0 0 8px; font-size: 21px; }
+    #devtools-shield p { margin: 0; color: #94a3b8; font-size: 14px; max-width: 420px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div id="devtools-shield">
+    <i class="fa-solid fa-shield-halved"></i>
+    <h2>Phát hiện công cụ nhà phát triển (Developer Tools)</h2>
+    <p>Hệ thống tạm khóa hiển thị để bảo vệ dữ liệu gia phả. Vui lòng đóng Developer Tools và tải lại trang để tiếp tục.</p>
+  </div>
+
+  <div id="tooltip"></div>
+  <div id="save-toast">Đã lưu dữ liệu thành công!</div>
+  <input type="file" id="json-file-input" accept=".json,application/json" style="display:none" onchange="importJsonFile(event)">
+
+  <div id="top-bar">
+    <div class="top-panel">
+      <span class="role-badge" id="role-badge">Admin</span>
+      <select id="root-select" onchange="switchRoot(this.value)"></select>
+      <button id="add-root-btn" class="btn-tool btn-mini" style="background:#10b981; color:#fff;" onclick="addNewRoot()" title="Thêm nhánh / dòng họ mới">
+        <i class="fa-solid fa-plus"></i>
+      </button>
+    </div>
+    <div class="top-panel">
+      <i class="fa-solid fa-magnifying-glass" style="color:#64748b; font-size:13px;"></i>
+      <input type="text" id="search-input" placeholder="Tìm tên hoặc ghi chú..." oninput="applySearch(this.value)">
+    </div>
+  </div>
+
+  <div id="logout-modal">
+    <div class="modal-content">
+      <h3 style="text-align:center;">Xác nhận đăng xuất?</h3>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button class="btn-tool" style="flex:1; width:auto; color:#475569;" onclick="closeLogoutModal()">Bỏ qua</button>
+        <button class="btn-tool" style="flex:1; width:auto; background:#ef4444; color:#fff;" onclick="confirmLogout()">Thoát</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="login-overlay">
+    <div class="login-box">
+      <h2>Gia Phả Đa Gốc</h2>
+      <div class="login-hint">
+        <strong>Tài khoản mẫu:</strong><br>
+        • Quản trị: <code>admin</code> / <code>123456</code><br>
+        • Xem: <code>user</code> / <code>123456</code>
+      </div>
+      <div class="input-group">
+        <i class="fa-solid fa-user"></i>
+        <input type="text" id="user" placeholder="Tên đăng nhập" onkeydown="if(event.key==='Enter') handleLogin()">
+      </div>
+      <div class="input-group">
+        <i class="fa-solid fa-lock"></i>
+        <input type="password" id="pass" placeholder="Mật khẩu" onkeydown="if(event.key==='Enter') handleLogin()">
+      </div>
+      <button onclick="handleLogin()" class="btn-login" id="login-btn">
+        <i class="fa-solid fa-right-to-bracket"></i>
+        <span id="btn-text">Đăng nhập</span>
+      </button>
+      <p id="err" style="color:#ef4444; font-size:12px; margin-top:10px; min-height:16px;"></p>
+    </div>
+  </div>
+
+  <div id="custom-modal">
+    <div class="modal-content">
+      <h3 id="modal-title">Thông tin thành viên</h3>
+      <div id="member-select-wrapper" style="display:none; margin-bottom:8px;">
+        <select id="member-listbox" onchange="loadSpecificMemberToModal(this.value)"></select>
+      </div>
+      <input type="text" id="m-title" placeholder="Danh xưng / Tiêu đề (Cụ, Ông, Bà, Cha, Con...)">
+      <input type="text" id="m-name" placeholder="Họ và tên (*)">
+      <select id="m-gender">
+        <option value="male">Nam</option>
+        <option value="female">Nữ</option>
+      </select>
+      <textarea id="m-note" rows="4" placeholder="Năm sinh/mất, quê quán, ghi chú..."></textarea>
+      <div style="display:flex; gap:10px; margin-top:12px;">
+        <button class="btn-tool" style="flex:1; width:auto; color:#475569;" onclick="closeModal()">Hủy</button>
+        <button class="btn-tool" style="flex:1; width:auto; background:#2563eb; color:#fff;" onclick="saveModalData()">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="main-ui">
+    <button id="save-btn" class="btn-tool" onclick="saveData()" style="display:none; color:#10b981;" title="Lưu dữ liệu vào LocalStorage">
+      <i class="fa-solid fa-floppy-disk"></i>
+    </button>
+    <button id="export-btn" class="btn-tool" onclick="exportJsonData()" style="color:#0ea5e9;" title="Xuất file JSON">
+      <i class="fa-solid fa-file-export"></i>
+    </button>
+    <button id="import-btn" class="btn-tool" onclick="triggerImportJson()" style="display:none; color:#8b5cf6;" title="Nhập file JSON">
+      <i class="fa-solid fa-file-import"></i>
+    </button>
+
+    <div style="position:relative;">
+      <button class="btn-tool" onclick="toggleViewMenu()" title="Tùy chọn hiển thị"><i class="fa-solid fa-filter"></i></button>
+      <div class="view-menu" id="view-menu">
+        <div onclick="setOrientation('vertical')" id="opt-vert" class="active"><i class="fa-solid fa-arrows-up-down"></i> Cây Dọc (Ô Đứng)</div>
+        <div onclick="setOrientation('horizontal')" id="opt-horz"><i class="fa-solid fa-arrows-left-right"></i> Cây Ngang (Ô Nằm)</div>
+        <div onclick="setSpouseVisibility(false)" id="mode-direct"><i class="fa-solid fa-user-slash"></i> Chỉ hiện nhánh chính / con</div>
+        <div onclick="setSpouseVisibility(true)" id="mode-full" class="active"><i class="fa-solid fa-users"></i> Hiện đầy đủ vợ/chồng</div>
+        <div onclick="collapseByDepth(0)"><i class="fa-solid fa-seedling"></i> Phân tầng: Nhánh gốc</div>
+        <div onclick="collapseByDepth(1)"><i class="fa-solid fa-person-breastfeeding"></i> Phân tầng: Đời 1</div>
+        <div onclick="collapseByDepth(2)"><i class="fa-solid fa-person-cane"></i> Phân tầng: Đời 2</div>
+        <div onclick="expandAll()"><i class="fa-solid fa-expand"></i> Hiện toàn bộ các đời</div>
+      </div>
+    </div>
+
+    <button class="btn-tool" onclick="resetZoom()" title="Về vị trí gốc"><i class="fa-solid fa-house"></i></button>
+    <button class="btn-tool" onclick="showLogoutModal()" style="color:#ef4444" title="Đăng xuất"><i class="fa-solid fa-power-off"></i></button>
+  </div>
+
+  <div id="context-menu">
+    <div class="menu-item" onclick="openModal('child')"><i class="fa-solid fa-child"></i> Thêm con</div>
+    <div class="menu-item" onclick="openModal('spouse')"><i class="fa-solid fa-ring"></i> Thêm vợ/chồng</div>
+    <div class="menu-item" onclick="openModal('edit')"><i class="fa-solid fa-pen"></i> Sửa thông tin</div>
+    <div class="menu-item" onclick="moveBranch(-1)"><i class="fa-solid fa-arrow-left"></i> Chuyển nhánh qua trái</div>
+    <div class="menu-item" onclick="moveBranch(1)"><i class="fa-solid fa-arrow-right"></i> Chuyển nhánh qua phải</div>
+    <div class="menu-item" onclick="handleDelete()" style="color:#ef4444"><i class="fa-solid fa-trash"></i> Xóa</div>
+  </div>
+
+  <svg id="tree-svg"></svg>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        TREES: "GIAPHA_DANGOC_TREES_V2_ENC",
+        LAST_ROOT: "GIAPHA_DANGOC_LAST_ROOT_V2"
+      };
+      const CRYPTO_CFG = {
+        SALT_PASS: "GP_AES256_GCM_SECRET_SALT_2026_#91",
+        HMAC_KEY: "GP_HMAC_SHA256_INTEGRITY_KEY_2026_#77"
+      };
+
+      // Chặn chuột phải toàn trang & phím tắt DevTools phổ biến
+      document.addEventListener("contextmenu", (e) => e.preventDefault(), true);
+      document.addEventListener("keydown", (e) => {
+        const k = (e.key || "").toUpperCase();
+        const ctrlOrCmd = e.ctrlKey || e.metaKey;
+        if (
+          e.keyCode === 123 || k === "F12" ||
+          (ctrlOrCmd && e.shiftKey && ["I", "J", "C"].includes(k)) ||
+          (ctrlOrCmd && ["U", "S"].includes(k))
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, true);
+
+      let devToolsTriggered = false;
+      function triggerDevToolsLock() {
+        if (devToolsTriggered) return;
+        devToolsTriggered = true;
+        const shield = document.getElementById("devtools-shield");
+        if (shield) shield.style.display = "flex";
+        const svgEl = document.getElementById("tree-svg");
+        if (svgEl) svgEl.style.visibility = "hidden";
+      }
+
+      setInterval(() => {
+        if (window.outerWidth - window.innerWidth > 160 || window.outerHeight - window.innerHeight > 160) {
+          triggerDevToolsLock();
+        }
+      }, 1500);
+
+      // Web Crypto API: AES-256-GCM + PBKDF2 + HMAC-SHA256
+      const enc = new TextEncoder();
+      const dec = new TextDecoder();
+
+      function bufToB64(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function b64ToBuf(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      async function deriveAesKey(passphrase, saltBytes) {
+        const baseKey = await crypto.subtle.importKey(
+          "raw", enc.encode(passphrase), { name: "PBKDF2" }, false, ["deriveKey"]
+        );
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+          baseKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      async function computeIntegrityMac(payloadStr) {
+        const key = await crypto.subtle.importKey(
+          "raw", enc.encode(CRYPTO_CFG.HMAC_KEY), { name: "HMAC", hash: { name: "SHA-256" } }, false, ["sign"]
+        );
+        const sig = await crypto.subtle.sign("HMAC", key, enc.encode(payloadStr));
+        return bufToB64(sig);
+      }
+
+      async function encryptAndSignData(plainObj, secretPass) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const aesKey = await deriveAesKey(secretPass || CRYPTO_CFG.SALT_PASS, salt);
+        const cipherBuf = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv }, aesKey, enc.encode(JSON.stringify(plainObj))
+        );
+        const core = {
+          alg: "AES-256-GCM",
+          kdf: "PBKDF2-SHA256",
+          salt: bufToB64(salt),
+          iv: bufToB64(iv),
+          ct: bufToB64(cipherBuf)
+        };
+        const mac = await computeIntegrityMac(JSON.stringify(core));
+        return JSON.stringify({ ...core, mac });
+      }
+
+      async function verifyAndDecryptData(rawStr, secretPass) {
+        const parsed = JSON.parse(rawStr);
+        if (!parsed || parsed.alg !== "AES-256-GCM" || !parsed.mac || !parsed.ct || !parsed.iv || !parsed.salt) {
+          throw new Error("Định dạng gói mã hóa không hợp lệ.");
+        }
+        const core = { alg: parsed.alg, kdf: parsed.kdf, salt: parsed.salt, iv: parsed.iv, ct: parsed.ct };
+        const expectedMac = await computeIntegrityMac(JSON.stringify(core));
+        if (expectedMac !== parsed.mac) {
+          throw new Error("Dữ liệu đã bị thay đổi hoặc sai chữ ký toàn vẹn.");
+        }
+        const aesKey = await deriveAesKey(secretPass || CRYPTO_CFG.SALT_PASS, b64ToBuf(parsed.salt));
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: b64ToBuf(parsed.iv) }, aesKey, b64ToBuf(parsed.ct)
+        );
+        return JSON.parse(dec.decode(plainBuf));
+      }
+
+      const LOCAL_USERS = [
+        { u: "admin", p: "123456", role: "Admin" },
+        { u: "user", p: "123456", role: "User" }
+      ];
+
+      function createSampleData() {
+        return {
+          "Nhánh Ngoại": {
+            "name": "Nhánh Ngoại",
+            "gender": "male",
+            "children": [
+              {
+                "name": "4-Đặng Văn Khạo ",
+                "gender": "male",
+                "note": "Ông cố ngoại -1905-1981 I 76 tuổi I Chỗ chôn ông cố ngoại: Đặng Văn Khạo và bà cố ngoại: Nguyễn Thị Kỹ: ở đường dan - (gần nhà bà 5) chỗ cột lồng đèn (giữa 11346-11347)\nHiện tại: Nhà ông út châu đốc thờ",
+                "children": [
+                  {
+                    "name": "2- Ông 2",
+                    "gender": "male",
+                    "children": [
+                      {
+                        "name": "2-Bác 2 Liêm",
+                        "gender": "male",
+                        "children": null,
+                        "_children": [
+                          {
+                            "name": "2-Chị 2 (Vẹn)",
+                            "gender": "female",
+                            "children": null,
+                            "_children": [],
+                            "title": "Con - Nuôi",
+                            "note": "nhà ở cồn chuối, xã vĩnh xương, an giang",
+                            "spouses": [{ "title": "Rễ", "name": "2-Anh 2", "gender": "male", "note": "nhà ở cồn chuối, xã vĩnh xương, an giang" }]
+                          }
+                        ],
+                        "spouses": [{ "name": "2-Bác 2 gái", "gender": "female", "title": "Dâu", "note": "" }],
+                        "title": "Con",
+                        "note": "nhà ở cồn chuối-xã vĩnh xương, an giang"
+                      },
+                      {
+                        "name": "4-Bác 4 Hội",
+                        "gender": "male",
+                        "children": null,
+                        "_children": [
+                          { "name": "2-Anh 2 Nhân", "gender": "male", "note": "nhà ở cồn chuối, xã vĩnh xương, an giang", "children": null, "_children": [], "title": "Con" },
+                          { "title": "Con", "name": "3-Chị 3 -Tú", "gender": "female", "note": "", "children": null, "_children": [] }
+                        ],
+                        "spouses": [{ "name": "4-Bác 4-gái", "gender": "female", "title": "Dâu", "note": "nhà ở cồn chuối, xã vĩnh xương, an giang" }],
+                        "title": "Con",
+                        "note": "nhà ở cồn chuối, xã vĩnh xương, an giang"
+                      },
+                      {
+                        "name": "3-Cô 3 Thiềm",
+                        "gender": "female",
+                        "children": null,
+                        "_children": [
+                          { "title": "Con", "name": "2-Anh 2 Sĩ", "gender": "male", "note": "", "children": null, "spouses": [{ "title": "Dâu", "name": "2-Chị 2", "gender": "female", "note": "" }], "_children": [] },
+                          { "title": "Con", "name": "3-Chị 3 gái", "gender": "male", "note": "", "children": null, "spouses": [{ "title": "Rễ", "name": "3-Anh 3", "gender": "female", "note": "" }], "_children": [] }
+                        ],
+                        "spouses": [{ "name": "3-Dượng 3 ", "gender": "male", "note": "", "title": "Rễ" }],
+                        "title": "Con",
+                        "note": ""
+                      },
+                      {
+                        "title": "Con",
+                        "name": "5-Cô 5 Niềm",
+                        "gender": "female",
+                        "note": "",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "5-Dượng 5", "gender": "male", "note": "" }],
+                        "_children": [
+                          { "title": "Con", "name": "2.Anh 2 Đủ", "gender": "male", "note": "", "children": null, "spouses": [{ "title": "Dâu", "name": "2-Chị 2", "gender": "female", "note": "" }], "_children": [] },
+                          { "title": "Con", "name": "3-Chị 3 Loan", "gender": "female", "note": "", "children": null, "spouses": [{ "title": "Rễ", "name": "3-Anh 3", "gender": "male", "note": "" }], "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "6-Bác 6 Nghĩa",
+                        "gender": "male",
+                        "note": "",
+                        "children": null,
+                        "spouses": [{ "title": "Dâu", "name": "6-Bác 6 Gái", "gender": "female", "note": "" }],
+                        "_children": [
+                          { "title": "Con", "name": "2-Phổ", "gender": "male", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3-Kim Khánh", "gender": "female", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "7-Bác 7 Hứa",
+                        "gender": "male",
+                        "note": "",
+                        "children": null,
+                        "spouses": [{ "title": "Dâu", "name": "7-Bác 7 gái", "gender": "female", "note": "" }],
+                        "_children": [
+                          { "title": "Con", "name": "2-Lực", "gender": "male", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "8-Cô 8 Thuý",
+                        "gender": "female",
+                        "note": "",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "8-Dượng 8", "gender": "male", "note": "" }],
+                        "_children": [
+                          { "title": "Con", "name": "2-Trường An", "gender": "female", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3-Trang", "gender": "female", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "9-Bác 9 Ngoan",
+                        "gender": "male",
+                        "note": "",
+                        "children": null,
+                        "spouses": [{ "title": "Dâu", "name": "9-Bác 9 gái", "gender": "female", "note": "" }],
+                        "_children": [
+                          { "title": "Con", "name": "2-Đạt", "gender": "male", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "con",
+                        "name": "10-Cô 10 sang",
+                        "gender": "female",
+                        "note": "",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "10-Bác 10 trai", "gender": "male", "note": "" }],
+                        "_children": [
+                          { "title": "Con", "name": "2.Loan", "gender": "female", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3.Như ý", "gender": "female", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "11-Bác út Tài",
+                        "gender": "male",
+                        "note": "",
+                        "children": [
+                          { "title": "Con", "name": "2.Lộc", "gender": "male", "note": "", "children": [] },
+                          { "title": "Con", "name": "3.Hoàng Phúc", "gender": "female", "note": "", "children": [] }
+                        ],
+                        "spouses": [{ "title": "Dâu", "name": "11-Bác út gái", "gender": "female", "note": "" }]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "12-Cô Út Nguyên",
+                        "gender": "female",
+                        "note": "",
+                        "children": [
+                          { "title": "Con", "name": "2.Lan Anh", "gender": "female", "note": "", "children": [] },
+                          { "title": "Con", "name": "3.con gái thư 3", "gender": "female", "note": "", "children": [] },
+                          { "title": "Con", "name": "4.Con gái thứ 4", "gender": "female", "note": "", "children": [] },
+                          { "title": "Con ", "name": "5.Con gái út", "gender": "female", "note": "", "children": [] }
+                        ],
+                        "spouses": [{ "title": "Rễ", "name": "12-Dượng út", "gender": "male", "note": "" }]
+                      }
+                    ],
+                    "note": "Nhà ở cách chợ 500m (chợ chòm hỏm cồn chuối)",
+                    "spouses": [{ "name": "2- Bà 2", "gender": "female", "note": "Nhà ở cách chợ 500m (chợ chòm hỏm cồn chuối)", "title": "Dâu" }],
+                    "title": "Con - Đã mất"
+                  },
+                  { "name": "3-Bà 3", "gender": "female", "note": "", "children": null, "_children": [], "title": "Con" },
+                  {
+                    "name": "4-Đặng Thị Đời",
+                    "gender": "female",
+                    "note": "Bà nội - 3 Châu (thờ ở - Xã Thoại Sơn, An Giang)",
+                    "children": null,
+                    "_children": [
+                      {
+                        "name": "2-Lê Văn Châu",
+                        "gender": "male",
+                        "note": "Nhà ở Xã Thoại Sơn, An Giang (nhà thờ ông cố nội: Lê Văn Kiệt, bà cô nội: Trần Thị Ninh) Ông nội: Lê Văn Lang",
+                        "children": null,
+                        "_children": [
+                          {
+                            "title": "Con",
+                            "name": "2-Lê Thị Lâm An",
+                            "gender": "female",
+                            "note": "Xã Thoại Sơn, An Giang",
+                            "children": null,
+                            "spouses": [{ "title": "Rễ", "name": "2-Trần Hoài Niệm", "gender": "male", "note": "Xã Thoại Sơn, An Giang" }],
+                            "_children": [
+                              { "title": "Con", "name": "2-Trần Hoài Bảo", "gender": "male", "note": "", "children": null, "_children": [] },
+                              { "title": "Con", "name": "3-Trần Hoài Ân", "gender": "male", "note": "", "children": null, "_children": [] }
+                            ]
+                          },
+                          {
+                            "title": "Con",
+                            "name": "3-Lê Thái Ất",
+                            "gender": "male",
+                            "note": "Xã Thoại Sơn, An Giang",
+                            "children": null,
+                            "spouses": [{ "title": "Dâu", "name": "3-Lâm Thị Thuý An", "gender": "female", "note": "Xã Thoại Sơn, An Giang" }],
+                            "_children": [
+                              { "title": "Con", "name": "2-Lê Uyển Đình", "gender": "female", "note": "", "children": null, "_children": [] },
+                              { "title": "Con", "name": "3-Lê Đình Quân", "gender": "male", "note": "", "children": null, "_children": [] }
+                            ]
+                          }
+                        ],
+                        "title": "Con",
+                        "spouses": [{ "title": "Dâu", "name": "3-Lê Thị Lâm", "gender": "female", "note": "" }]
+                      },
+                      { "name": "4-Cô 4", "gender": "female", "note": "", "children": null, "_children": [], "title": "Con - Đã mất" },
+                      { "title": "Con - Đã mất", "name": "3-Chú 3", "gender": "male", "note": "", "children": null, "_children": [] },
+                      {
+                        "title": "Con",
+                        "name": "5-Cô 5 Hồng",
+                        "gender": "female",
+                        "note": "Nhà chồng ở đường lộ đan - Cồn chuối (gần nhà bà 5) xã vĩnh xương, an giang",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "5-Dượng 5", "gender": "male", "note": "" }],
+                        "_children": [{ "title": "Con", "name": "2.Con Trai lớn", "gender": "male", "note": "", "children": null, "_children": [] }]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "6-Cô 6 Thu",
+                        "gender": "female",
+                        "note": "nhà ở Khu dân cư - xã vĩnh xương, an giang (gần chùa bà 6)",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "6-Dượng 6", "gender": "male", "note": "nhà ở gần chùa bà 6, xã vĩnh xương, an giang" }],
+                        "_children": [
+                          { "title": "Con", "name": "2-Quỳnh", "gender": "male", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3-Khoa", "gender": "male", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "7-Cô 7 Quyên",
+                        "gender": "female",
+                        "note": "nhà ở khu dân cư- (gần thpt vĩnh xương) - xã vĩnh xương, an giang",
+                        "children": null,
+                        "spouses": [
+                          { "title": "Rễ-Trước", "name": "7-Dượng 7", "gender": "male", "note": "" },
+                          { "title": "Rễ-Sau", "name": "7-Dượng 7", "gender": "male", "note": "" }
+                        ],
+                        "_children": [
+                          { "title": "Con", "name": "2.Trọng Nhớ", "gender": "male", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3.Nhi", "gender": "female", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "8-Cô út Đông",
+                        "gender": "female",
+                        "note": "ở sau đài truyền hình an giang, phường long xuyên, an giang",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "8-Dượng út ", "gender": "male", "note": "nhà ở (gần chùa lan nhã kỳ duyên) Xã Phú Hoà, An Giang" }],
+                        "_children": [
+                          { "title": "Con", "name": "2-Dương Hoàn Mỹ", "gender": "female", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3-Con trai Út", "gender": "male", "note": "", "children": null, "_children": [] }
+                        ]
+                      }
+                    ],
+                    "spouses": [
+                      { "name": "4-Lê Văn Lang", "gender": "male", "note": "Ông Nội trước- 3 Châu thờ ở Xã Thoại Sơn, An Giang", "title": "Rễ - Trước" },
+                      { "name": "4-Ông Nội ", "gender": "female", "note": "ông nội sau- cô 7 Quyên thờ ở Khu dân cư Xã Vĩnh Xương, An Giang", "title": "Rễ-Sau" }
+                    ],
+                    "title": "Con - Đã mất"
+                  },
+                  {
+                    "name": "5-Bà 5",
+                    "gender": "female",
+                    "note": "Nhà ở trên lộ đan (gần trường tiểu học)- xã vĩnh xương, an giang ",
+                    "children": null,
+                    "spouses": [{ "title": "Rễ - Đã mất", "name": "5-Ông 5", "gender": "male", "note": "Cô út nhị -thờ -Nhà ở trên lộ đan (gần trường tiểu học)- xã vĩnh xương, an giang" }],
+                    "_children": [
+                      {
+                        "title": "Con",
+                        "name": "2-Chú 2 Nhường",
+                        "gender": "male",
+                        "note": "nhà ở cồn chuối - xã vĩnh xương, an giang",
+                        "children": null,
+                        "spouses": [{ "title": "Dâu", "name": "2-Thiếm 2", "gender": "female", "note": "nhà ở cồn chuối - xã vĩnh xương, an giang" }],
+                        "_children": [
+                          {
+                            "title": "Con",
+                            "name": "2- Dành",
+                            "gender": "male",
+                            "note": "nhà ở cồn chuối - xã vĩnh xương, an giang",
+                            "children": null,
+                            "spouses": [{ "title": "Dâu", "name": "3-Thiếm Dành", "gender": "female", "note": "" }],
+                            "_children": [
+                              { "title": "Con", "name": "2-Con trai lớn", "gender": "male", "note": "", "children": null, "_children": [] },
+                              { "title": "Con", "name": "3-Con trai nhỏ", "gender": "male", "note": "", "children": null, "_children": [] }
+                            ]
+                          },
+                          { "title": "Con", "name": "3-Danh", "gender": "male", "note": "nhà ở cồn chuối - xã vĩnh xương, an giang", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "3-Cô 3 Nga",
+                        "gender": "female",
+                        "note": "nhà ở cồn chuối - xã vĩnh xương, an giang",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "3-Dượng 3", "gender": "male", "note": "nhà ở cồn chuối - xã vĩnh xương, an giang" }],
+                        "_children": [
+                          {
+                            "title": "Con",
+                            "name": "3-Thọ (chí thiện)",
+                            "gender": "male",
+                            "note": "nhà ở cầu trà ôn- phường bình đức, An Giang",
+                            "children": null,
+                            "spouses": [{ "title": "Dâu", "name": "3-Vợ Thọ (Chí Thiện)", "gender": "female", "note": "nhà ở cầu trà ôn- bình đức - an giang" }],
+                            "_children": [
+                              { "title": "Con", "name": "2-Chí Đại", "gender": "male", "note": "", "children": null, "_children": [] },
+                              { "title": "Con", "name": "3-Con trai út", "gender": "male", "note": "", "children": null, "_children": [] }
+                            ]
+                          },
+                          {
+                            "title": "Con",
+                            "name": "3-Kiều",
+                            "gender": "female",
+                            "note": "",
+                            "children": null,
+                            "spouses": [{ "title": "Rễ", "name": "3-Dượng 3", "gender": "male", "note": "" }],
+                            "_children": [
+                              { "title": "Con", "name": "2-Con trai lớn", "gender": "male", "note": "", "children": null, "_children": [] },
+                              { "title": "Con", "name": "3-con gái út", "gender": "female", "note": "", "children": null, "_children": [] }
+                            ]
+                          },
+                          { "title": "Con", "name": "4-Kiệu", "gender": "male", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "4-Chú 4 Mới",
+                        "gender": "male",
+                        "note": "",
+                        "children": null,
+                        "spouses": [{ "title": "Dâu", "name": "4-Thiếm 4", "gender": "female", "note": "" }],
+                        "_children": [
+                          { "title": "Con", "name": "2-Bích trâm", "gender": "female", "note": "", "children": null, "spouses": [{ "title": "Rễ", "name": "2-Chồng Bích Trâm", "gender": "male", "note": "" }], "_children": [] },
+                          { "title": "Con", "name": "3-Con gái thứ 3", "gender": "female", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "4-Con trai út", "gender": "male", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      { "title": "Con", "name": "5-Cô 5 Nở", "gender": "female", "note": "", "children": null, "_children": [] },
+                      { "title": "Con", "name": "6-Cô út nhị", "gender": "female", "note": "nhà ở trên đường lộ đan của cồn chuối - xã vĩnh xương, an giang", "children": null, "_children": [] }
+                    ]
+                  },
+                  {
+                    "name": "8-Bà 8",
+                    "gender": "female",
+                    "note": "Nhà bà 8 ở kênh thần nông (gần ubnd xã phú thành)",
+                    "children": null,
+                    "spouses": [{ "title": "Rễ - Đã mất", "name": "8-Ông 8", "gender": "male", "note": "Chú 2 minh- thờ- xã phú thành, An Giang" }],
+                    "_children": [
+                      { "title": "Con", "name": "2-Chú 2 Minh", "gender": "male", "note": "Kênh Thần Nông-gần UBND xã phú thành, an Giang", "children": null, "spouses": [{ "title": "Dâu", "name": "2-Thiếm 2", "gender": "female", "note": "" }], "_children": [] },
+                      { "title": "Con", "name": "3-Cô 3 Duyên", "gender": "female", "note": "lấy chồng về gần ngã 3 lộ tẻ tri tôn, an giang", "children": null, "spouses": [{ "title": "Rễ", "name": "3-Dượng 3", "gender": "male", "note": "nhà ở gần ngã ba lộ tẻ tri tôn, an giang" }], "_children": [] },
+                      { "title": "Con", "name": "4-Cô 4 Ánh", "gender": "female", "note": "Kênh Thần Nông-gần UBND xã phú thành, an Giang", "children": null, "spouses": [{ "title": "Rễ", "name": "4-Dượng 4", "gender": "male", "note": "làm việc ubnd xã phú thành, an giang" }], "_children": [] }
+                    ]
+                  },
+                  {
+                    "title": "Con - Đã mất",
+                    "name": "Út-Ông út",
+                    "gender": "male",
+                    "note": "Nhà ở đèn xanh đèn đỏ - gần chùa bà - phường châu đốc, an giang",
+                    "children": null,
+                    "spouses": [
+                      { "title": "Dâu - trước", "name": "út - Bà út", "gender": "female", "note": "nhà ở - đèn xanh đèn đỏ - đường lên chùa ba - phường châu đốc, an giang" },
+                      { "title": "Dâu - sau", "name": "út- Bà út sau", "gender": "female", "note": "Nhà ở đèn xanh đèn đỏ - gần chùa bà - phường châu đốc, an giang" }
+                    ],
+                    "_children": [
+                      {
+                        "title": "Con",
+                        "name": "2-Cô Giang",
+                        "gender": "female",
+                        "note": "nhà ở - phường châu đốc, tỉnh An Giang",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "2-Dượng 2", "gender": "male", "note": "nhà ở - phường châu đốc, tỉnh An Giang" }],
+                        "_children": [
+                          { "title": "Con", "name": "2.hoài phong", "gender": "male", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3.hoài anh", "gender": "female", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "3-Cô Thảo",
+                        "gender": "female",
+                        "note": "Lấy chồng về Cần thơ",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "3-Dượng 3", "gender": "male", "note": "nhà ở - Cần Thơ" }],
+                        "_children": [
+                          { "title": "Con", "name": "2.chí khôi", "gender": "male", "note": "", "children": null, "_children": [] },
+                          { "title": "Con", "name": "3.mẫn nghi", "gender": "female", "note": "", "children": null, "_children": [] }
+                        ]
+                      },
+                      {
+                        "title": "Con",
+                        "name": "4-Cô Mai",
+                        "gender": "female",
+                        "note": "nhà ở - phường châu đốc, tỉnh An Giang",
+                        "children": null,
+                        "spouses": [{ "title": "Rễ", "name": "4-Dượng 4", "gender": "male", "note": "nhà ở - phường châu đốc, tỉnh An Giang" }],
+                        "_children": []
+                      }
+                    ]
+                  }
+                ],
+                "spouses": [
+                  {
+                    "name": "2-Nguyễn Thị Kỹ",
+                    "gender": "female",
+                    "note": "Bà cố ngoại - 1908-1992 I 4 I Chỗ chôn ông cố ngoại: Đặng Văn Khạo và bà cố ngoại: Nguyễn Thị Kỹ: ở đường dan - (gần nhà bà 5) chỗ cột lồng đèn (giữa 11346-11347)\nHiện tại: Nhà ông út châu đốc thờ",
+                    "title": "Đã mất"
+                  }
+                ],
+                "title": "Đã mất"
+              }
+            ]
+          },
+          "Nhánh nội": {
+            "name": "Nhánh nội",
+            "gender": "male",
+            "children": [
+              {
+                "title": "",
+                "name": "Lê Văn Kiệt",
+                "gender": "male",
+                "note": "",
+                "children": [
+                  {
+                    "title": "Con-đã mất",
+                    "name": "2-Ông 2",
+                    "gender": "male",
+                    "note": "",
+                    "children": [
+                      {
+                        "title": "Con-đã mất",
+                        "name": "2.Cô 2 ",
+                        "gender": "female",
+                        "note": "nhà ở chỗ gạch men bà triệu",
+                        "children": [{ "title": "Con-Đã mất", "name": "3.Thịnh", "gender": "male", "note": "", "children": [] }],
+                        "spouses": [{ "title": "Rễ-đã mất", "name": "2-Dượng 2 ", "gender": "male", "note": "" }]
+                      }
+                    ],
+                    "spouses": [{ "title": "Dâu-đã mất", "name": "2-Bà 2", "gender": "female", "note": "" }]
+                  }
+                ],
+                "spouses": [{ "title": "", "name": "Trần Thị Ninh", "gender": "female", "note": "" }]
+              }
+            ]
+          }
+        };
+      }
+
+      async function persistAllTreesToStorage(treesObj) {
+        const encryptedPayload = await encryptAndSignData(treesObj, CRYPTO_CFG.SALT_PASS);
+        localStorage.setItem(STORAGE_KEYS.TREES, encryptedPayload);
+      }
+
+      async function loadAllTreesFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.TREES);
+          if (!raw) {
+            const initial = createSampleData();
+            await persistAllTreesToStorage(initial);
+            return initial;
+          }
+          const decrypted = await verifyAndDecryptData(raw, CRYPTO_CFG.SALT_PASS);
+          if (decrypted && typeof decrypted === "object" && Object.keys(decrypted).length > 0) {
+            return decrypted;
+          }
+        } catch (err) {
+          alert("Lỗi giải mã hoặc toàn vẹn dữ liệu: " + err.message + "\nSẽ khởi tạo lại dữ liệu mặc định.");
+        }
+        const fallback = createSampleData();
+        await persistAllTreesToStorage(fallback);
+        return fallback;
+      }
+
+      let allTrees = {};
+      let rawFamilyData = {};
+      let familyData = {};
+      let currentUserRole = null;
+      let selectedNode = null;
+      let actionType = "";
+      let currentRootName = "";
+      let showSpouses = true;
+      let orientation = "vertical";
+      let searchQuery = "";
+
+      let bW = 38, bH = 125;
+      const gap = 14;
+
+      const tooltip = d3.select("#tooltip");
+      const svg = d3.select("#tree-svg");
+      const g = svg.append("g");
+      const zoomHandler = d3.zoom().scaleExtent([0.1, 3]).on("zoom", (e) => g.attr("transform", e.transform));
+
+      svg.call(zoomHandler).on("click", () => {
+        d3.select("#context-menu").style("display", "none");
+        tooltip.style("display", "none");
+        document.getElementById("view-menu").style.display = "none";
+      });
+
+      const treeLayout = d3.tree().nodeSize([80, 220]).separation((a, b) => {
+        const getW = (n) => (showSpouses && n.data.spouses) ? 1 + n.data.spouses.length : 1;
+        const total = (getW(a) + getW(b)) * 0.5;
+        return (a.parent === b.parent ? total : total + 0.4);
+      });
+
+      function canEdit() {
+        return currentUserRole && currentUserRole !== "User";
+      }
+
+      function isNodeMatched(d) {
+        if (!searchQuery) return false;
+        const q = searchQuery.toLowerCase();
+        const mainMatch = (d.data.name || "").toLowerCase().includes(q) ||
+          (d.data.title || "").toLowerCase().includes(q) ||
+          (d.data.note || "").toLowerCase().includes(q);
+        const spouseMatch = Array.isArray(d.data.spouses) && d.data.spouses.some(s =>
+          (s.name || "").toLowerCase().includes(q) || (s.note || "").toLowerCase().includes(q)
+        );
+        return mainMatch || spouseMatch;
+      }
+
+      async function handleLogin() {
+        const u = document.getElementById("user").value.trim();
+        const p = document.getElementById("pass").value;
+        const errEl = document.getElementById("err");
+        if (!u || !p) {
+          errEl.innerText = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!";
+          return;
+        }
+
+        const found = LOCAL_USERS.find(item => item.u === u && item.p === p);
+        if (!found) {
+          errEl.innerText = "Tài khoản hoặc mật khẩu không đúng!";
+          return;
+        }
+
+        currentUserRole = found.role;
+        errEl.innerText = "";
+        document.getElementById("login-overlay").style.display = "none";
+        document.getElementById("main-ui").style.display = "flex";
+        document.getElementById("top-bar").style.display = "flex";
+        document.getElementById("role-badge").innerText = currentUserRole;
+
+        const editable = canEdit();
+        document.getElementById("save-btn").style.display = editable ? "flex" : "none";
+        document.getElementById("import-btn").style.display = editable ? "flex" : "none";
+        document.getElementById("add-root-btn").style.display = editable ? "flex" : "none";
+
+        allTrees = await loadAllTreesFromStorage();
+        await initRootList();
+      }
+
+      async function initRootList(preferredRoot) {
+        const roots = Object.keys(allTrees);
+        const select = document.getElementById("root-select");
+        select.innerHTML = "";
+        roots.forEach(r => {
+          const opt = document.createElement("option");
+          opt.value = r;
+          opt.text = r;
+          select.add(opt);
+        });
+
+        const savedRoot = preferredRoot || localStorage.getItem(STORAGE_KEYS.LAST_ROOT);
+        const targetRoot = (savedRoot && allTrees[savedRoot]) ? savedRoot : roots[0];
+        select.value = targetRoot;
+        await switchRoot(targetRoot);
+      }
+
+      async function switchRoot(name) {
+        if (!allTrees[name]) {
+          allTrees[name] = { title: "Thủy tổ", name, gender: "male", note: "", spouses: [], children: [] };
+          await persistAllTreesToStorage(allTrees);
+        }
+        currentRootName = name;
+        localStorage.setItem(STORAGE_KEYS.LAST_ROOT, name);
+        rawFamilyData = JSON.parse(JSON.stringify(allTrees[name]));
+        familyData = rawFamilyData;
+        render();
+        resetZoom();
+      }
+
+      async function addNewRoot() {
+        if (!canEdit()) return;
+        const n = prompt("Nhập tên nhánh hoặc dòng họ mới:");
+        if (!n || !n.trim()) return;
+        const cleanName = n.trim();
+        if (!allTrees[cleanName]) {
+          allTrees[cleanName] = { title: "Thủy tổ", name: cleanName, gender: "male", note: "", spouses: [], children: [] };
+          await persistAllTreesToStorage(allTrees);
+        }
+        await initRootList(cleanName);
+      }
+
+      function getEffectiveChildren(d) {
+        return d.children || d._children || null;
+      }
+
+      function moveBranch(direction) {
+        if (!canEdit() || !selectedNode) return;
+        d3.select("#context-menu").style("display", "none");
+        if (!selectedNode.parent) return;
+
+        const parentData = selectedNode.parent.data;
+        const siblingList = getEffectiveChildren(parentData);
+        if (!Array.isArray(siblingList)) return;
+
+        const idx = siblingList.indexOf(selectedNode.data);
+        if (idx === -1) return;
+
+        const targetIdx = idx + direction;
+        if (targetIdx < 0 || targetIdx >= siblingList.length) return;
+
+        const temp = siblingList[idx];
+        siblingList[idx] = siblingList[targetIdx];
+        siblingList[targetIdx] = temp;
+
+        render();
+      }
+
+      function render() {
+        if (orientation === "vertical") {
+          bW = 38;
+          bH = 125;
+        } else {
+          bW = 125;
+          bH = 38;
+        }
+
+        const root = d3.hierarchy(familyData, d => d.children);
+        treeLayout(root);
+        const nodes = root.descendants();
+        const links = root.links();
+
+        nodes.forEach(d => {
+          const sps = (showSpouses && d.data.spouses) ? d.data.spouses.length : 0;
+          d.offsetX = -(sps * (bW + gap)) / 2;
+          d.offsetY = -(sps * (bH + gap)) / 2;
+        });
+
+        const node = g.selectAll("g.node").data(nodes, (d, i) => `${d.depth}-${i}-${d.data.name}`);
+        const nEnter = node.enter().append("g").attr("class", "node")
+          .style("opacity", 0)
+          .on("mouseover", (e, d) => {
+            const lines = [];
+            if (d.data.title) lines.push(`<em>${d.data.title}</em>`);
+            lines.push(`<strong>${d.data.name}</strong>`);
+            if (d.data.note) lines.push(d.data.note.replace(/\n/g, "<br>"));
+            tooltip.style("display", "block").html(lines.join("<br>"));
+          })
+          .on("mousemove", (e) => {
+            tooltip.style("left", (e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px");
+          })
+          .on("mouseout", () => tooltip.style("display", "none"))
+          .on("contextmenu", (e, d) => {
+            e.preventDefault();
+            if (!canEdit()) return;
+            selectedNode = d;
+            d3.select("#context-menu")
+              .style("display", "block")
+              .style("left", e.clientX + "px")
+              .style("top", e.clientY + "px");
+          });
+
+        const cluster = nEnter.append("g").attr("class", "cluster-group");
+        cluster.insert("rect", ":first-child").attr("class", "group-boundary");
+        cluster.append("text").attr("class", "top-label");
+        cluster.append("rect").attr("class", "main-rect");
+        cluster.append("text").attr("class", "name-text").attr("text-anchor", "middle").attr("dy", "0.35em");
+
+        const merged = node.merge(nEnter);
+        merged.classed("matched", d => isNodeMatched(d));
+
+        const nodeUpdate = merged.transition().duration(550);
+        nodeUpdate.attr("transform", d => orientation === "vertical"
+          ? `translate(${d.x + window.innerWidth / 2},${d.y + 115})`
+          : `translate(${d.y + 170},${d.x + window.innerHeight / 2})`
+        );
+
+        nodeUpdate.select(".cluster-group").attr("transform", d => orientation === "vertical"
+          ? `translate(${d.offsetX}, 0)`
+          : `translate(0, ${d.offsetY})`
+        );
+
+        nodeUpdate.select(".main-rect")
+          .attr("width", bW)
+          .attr("height", bH)
+          .attr("x", -bW / 2)
+          .attr("y", -bH / 2)
+          .style("stroke", d => d.data.gender === "female" ? "#f87171" : "#3b82f6");
+
+        nodeUpdate.select(".top-label")
+          .attr("x", 0)
+          .attr("y", orientation === "vertical" ? -(bH / 2 + 9) : -(bH / 2 + 5))
+          .text(d => d.data.title || "");
+
+        nodeUpdate.select(".name-text")
+          .text(d => d.data.name)
+          .attr("class", orientation === "vertical" ? "name-text vertical-text" : "name-text horizontal-text");
+
+        nodeUpdate.select(".group-boundary")
+          .attr("x", -bW / 2 - 10)
+          .attr("y", -bH / 2 - 10)
+          .attr("width", d => {
+            const spsCount = (showSpouses && d.data.spouses) ? d.data.spouses.length : 0;
+            return orientation === "vertical" ? bW + (spsCount * (bW + gap)) + 20 : bW + 20;
+          })
+          .attr("height", d => {
+            const spsCount = (showSpouses && d.data.spouses) ? d.data.spouses.length : 0;
+            return orientation === "vertical" ? bH + 20 : bH + (spsCount * (bH + gap)) + 20;
+          })
+          .style("display", d => (showSpouses && d.data.spouses && d.data.spouses.length > 0) ? "block" : "none");
+
+        merged.each(function (d) {
+          const el = d3.select(this).select(".cluster-group");
+          el.selectAll(".spouse-item").remove();
+          if (showSpouses && d.data.spouses) {
+            d.data.spouses.forEach((s, i) => {
+              const step = (i + 1) * (orientation === "vertical" ? (bW + gap) : (bH + gap));
+              const sIt = el.append("g").attr("class", "spouse-item");
+
+              sIt.append("text").attr("class", "top-label")
+                .attr("x", orientation === "vertical" ? step : 0)
+                .attr("y", orientation === "vertical" ? -(bH / 2 + 9) : step - (bH / 2 + 5))
+                .text(s.title || "");
+
+              sIt.append("rect")
+                .attr("width", bW)
+                .attr("height", bH)
+                .attr("x", orientation === "vertical" ? step - bW / 2 : -bW / 2)
+                .attr("y", orientation === "vertical" ? -bH / 2 : step - bH / 2)
+                .style("stroke", s.gender === "female" ? "#f87171" : "#3b82f6");
+
+              sIt.append("text")
+                .attr("class", orientation === "vertical" ? "vertical-text" : "horizontal-text")
+                .attr("x", orientation === "vertical" ? step : 0)
+                .attr("y", orientation === "vertical" ? 0 : step)
+                .attr("text-anchor", "middle")
+                .attr("dy", "0.35em")
+                .text(s.name);
+
+              sIt.append("line").attr("class", "spouse-link")
+                .attr("x1", orientation === "vertical" ? (i * (bW + gap)) + bW / 2 : 0)
+                .attr("y1", orientation === "vertical" ? 0 : (i * (bH + gap)) + bH / 2)
+                .attr("x2", orientation === "vertical" ? step - bW / 2 : 0)
+                .attr("y2", orientation === "vertical" ? 0 : step - bH / 2);
+            });
+          }
+        });
+
+        const link = g.selectAll("path.link").data(links, d => `${d.source.data.name}->${d.target.data.name}-${d.target.depth}`);
+        link.enter().insert("path", "g").attr("class", "link").merge(link).transition().duration(550)
+          .attr("d", d => {
+            if (orientation === "vertical") {
+              const s = { x: d.source.x + window.innerWidth / 2, y: d.source.y + 115 + bH / 2 };
+              const t = { x: d.target.x + window.innerWidth / 2, y: d.target.y + 115 - bH / 2 };
+              return `M${s.x},${s.y} C${s.x},${(s.y + t.y) / 2} ${t.x},${(s.y + t.y) / 2} ${t.x},${t.y}`;
+            } else {
+              const s = { y: d.source.x + window.innerHeight / 2, x: d.source.y + 170 + bW / 2 };
+              const t = { y: d.target.x + window.innerHeight / 2, x: d.target.y + 170 - bW / 2 };
+              return `M${s.x},${s.y} C${(s.x + t.x) / 2},${s.y} ${(s.x + t.x) / 2},${t.y} ${t.x},${t.y}`;
+            }
+          });
+
+        merged.selectAll(".toggle-group").remove();
+        const toggle = merged.filter(d => (d.data.children && d.data.children.length > 0) || (d.data._children && d.data._children.length > 0))
+          .append("g").attr("class", "toggle-group")
+          .attr("transform", d => orientation === "vertical" ? `translate(0, ${bH / 2 + 12})` : `translate(${bW / 2 + 12}, 0)`)
+          .style("cursor", "pointer")
+          .on("click", (e, d) => {
+            e.stopPropagation();
+            if (d.data.children) {
+              d.data._children = d.data.children;
+              d.data.children = null;
+            } else {
+              d.data.children = d.data._children;
+              d.data._children = null;
+            }
+            render();
+          });
+
+        toggle.append("circle").attr("r", 10).style("fill", "#fff").style("stroke", "#3b82f6");
+        toggle.append("text").attr("text-anchor", "middle").attr("dy", "4px").text(d => d.data.children ? "−" : "+");
+
+        node.exit().remove();
+        link.exit().remove();
+        gsap.to(".node", { opacity: 1, duration: 0.4 });
+      }
+
+      function applySearch(val) {
+        searchQuery = (val || "").trim();
+        if (searchQuery) {
+          expandAll(false);
+        }
+        render();
+      }
+
+      function openModal(type) {
+        if (!canEdit() || !selectedNode) return;
+        actionType = type;
+        const selectWrapper = document.getElementById("member-select-wrapper");
+        const mList = document.getElementById("member-listbox");
+
+        if (type === "edit") {
+          selectWrapper.style.display = "block";
+          mList.innerHTML = "";
+          const local = [{ type: "main", data: selectedNode.data }];
+          if (selectedNode.data.spouses) {
+            selectedNode.data.spouses.forEach((s, i) => local.push({ type: "spouse", index: i, data: s }));
+          }
+          local.forEach((m, i) => {
+            const opt = document.createElement("option");
+            opt.value = i;
+            opt.text = `${m.type === "main" ? "Chủ hộ" : "Vợ/Chồng"}: ${m.data.name}`;
+            mList.add(opt);
+          });
+          window.currentLocal = local;
+          loadSpecificMemberToModal(0);
+        } else {
+          selectWrapper.style.display = "none";
+          document.getElementById("m-title").value = "";
+          document.getElementById("m-name").value = "";
+          document.getElementById("m-gender").value = type === "spouse" && selectedNode.data.gender === "male" ? "female" : "male";
+          document.getElementById("m-note").value = "";
+        }
+
+        document.getElementById("custom-modal").style.display = "flex";
+        d3.select("#context-menu").style("display", "none");
+      }
+
+      function loadSpecificMemberToModal(idx) {
+        const m = window.currentLocal[idx].data;
+        document.getElementById("m-title").value = m.title || "";
+        document.getElementById("m-name").value = m.name || "";
+        document.getElementById("m-gender").value = m.gender || "male";
+        document.getElementById("m-note").value = m.note || "";
+      }
+
+      function saveModalData() {
+        if (!canEdit() || !selectedNode) return;
+        const t = document.getElementById("m-title").value.trim();
+        const n = document.getElementById("m-name").value.trim();
+        const nt = document.getElementById("m-note").value;
+        const g_v = document.getElementById("m-gender").value;
+        if (!n) return;
+
+        if (actionType === "child") {
+          if (!selectedNode.data.children && !selectedNode.data._children) {
+            selectedNode.data.children = [];
+          } else if (!selectedNode.data.children && selectedNode.data._children) {
+            selectedNode.data.children = selectedNode.data._children;
+            selectedNode.data._children = null;
+          }
+          selectedNode.data.children.push({ title: t, name: n, gender: g_v, note: nt, spouses: [], children: [] });
+        } else if (actionType === "spouse") {
+          if (!selectedNode.data.spouses) selectedNode.data.spouses = [];
+          selectedNode.data.spouses.push({ title: t, name: n, gender: g_v, note: nt });
+        } else if (actionType === "edit") {
+          const chosen = window.currentLocal[document.getElementById("member-listbox").value];
+          if (chosen.type === "main") {
+            selectedNode.data.title = t;
+            selectedNode.data.name = n;
+            selectedNode.data.gender = g_v;
+            selectedNode.data.note = nt;
+          } else {
+            selectedNode.data.spouses[chosen.index].title = t;
+            selectedNode.data.spouses[chosen.index].name = n;
+            selectedNode.data.spouses[chosen.index].gender = g_v;
+            selectedNode.data.spouses[chosen.index].note = nt;
+          }
+        }
+
+        render();
+        closeModal();
+      }
+
+      function closeModal() {
+        document.getElementById("custom-modal").style.display = "none";
+      }
+
+      function resetZoom() {
+        svg.transition().duration(600).call(zoomHandler.transform, d3.zoomIdentity.translate(0, 45).scale(0.85));
+      }
+
+      function expandAll(shouldResetZoom = true) {
+        function ex(d) {
+          if (d._children) {
+            d.children = d._children;
+            d._children = null;
+          }
+          if (d.children) d.children.forEach(ex);
+        }
+        ex(familyData);
+        render();
+        document.getElementById("view-menu").style.display = "none";
+        if (shouldResetZoom) resetZoom();
+      }
+
+      function showLogoutModal() {
+        document.getElementById("logout-modal").style.display = "flex";
+      }
+
+      function closeLogoutModal() {
+        document.getElementById("logout-modal").style.display = "none";
+      }
+
+      function confirmLogout() {
+        location.reload();
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById("save-toast");
+        toast.innerText = message;
+        toast.style.display = "block";
+        setTimeout(() => { toast.style.display = "none"; }, 2600);
+      }
+
+      async function saveData() {
+        if (!canEdit() || !currentRootName) return;
+        allTrees[currentRootName] = JSON.parse(JSON.stringify(rawFamilyData));
+        await persistAllTreesToStorage(allTrees);
+        showToast("Đã mã hóa AES-256-GCM và lưu dữ liệu!");
+      }
+
+      function handleDelete() {
+        if (!canEdit() || !selectedNode) return;
+        if (!selectedNode.parent) {
+          alert("Không thể xóa nút gốc của dòng họ.");
+          d3.select("#context-menu").style("display", "none");
+          return;
+        }
+        if (confirm(`Xác nhận xóa "${selectedNode.data.name}" và các nhánh trực thuộc?`)) {
+          const pData = selectedNode.parent.data;
+          const list = getEffectiveChildren(pData);
+          if (list) {
+            const filtered = list.filter(c => c !== selectedNode.data);
+            if (pData.children) pData.children = filtered;
+            else pData._children = filtered;
+            render();
+          }
+        }
+        d3.select("#context-menu").style("display", "none");
+      }
+
+      async function exportJsonData() {
+        const pass = prompt("Nhập mật khẩu mã hóa file JSON (để trống nếu dùng khóa mặc định):");
+        if (pass === null) return;
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          currentRoot: currentRootName,
+          trees: allTrees
+        };
+        const encryptedJson = await encryptAndSignData(payload, pass.trim() || CRYPTO_CFG.SALT_PASS);
+        const blob = new Blob([encryptedJson], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const safeName = (currentRootName || "gia-pha").replace(/[^a-zA-Z0-9_-]+/g, "-").toLowerCase();
+        a.href = url;
+        a.download = `${safeName}-aes256.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Đã xuất file JSON mã hóa AES-256-GCM!");
+      }
+
+      function triggerImportJson() {
+        if (!canEdit()) return;
+        document.getElementById("json-file-input").value = "";
+        document.getElementById("json-file-input").click();
+      }
+
+      function importJsonFile(event) {
+        if (!canEdit()) return;
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+          try {
+            const rawText = e.target.result;
+            const rawObj = JSON.parse(rawText);
+            let parsed = rawObj;
+
+            if (rawObj && rawObj.alg === "AES-256-GCM") {
+              const pass = prompt("File được mã hóa AES-256-GCM. Nhập mật khẩu giải mã (để trống nếu dùng khóa mặc định):");
+              if (pass === null) return;
+              parsed = await verifyAndDecryptData(rawText, pass.trim() || CRYPTO_CFG.SALT_PASS);
+            }
+
+            if (parsed && typeof parsed === "object" && parsed.trees && typeof parsed.trees === "object" && Object.keys(parsed.trees).length > 0) {
+              allTrees = parsed.trees;
+              await persistAllTreesToStorage(allTrees);
+              await initRootList(parsed.currentRoot);
+              showToast("Đã xác thực toàn vẹn và nhập dữ liệu!");
+            } else if (parsed && typeof parsed === "object" && parsed.name) {
+              const targetName = currentRootName || parsed.name;
+              allTrees[targetName] = parsed;
+              await persistAllTreesToStorage(allTrees);
+              await initRootList(targetName);
+              showToast("Đã nhập cây gia phả từ JSON!");
+            } else {
+              alert("Cấu trúc file JSON không hợp lệ.");
+            }
+          } catch (err) {
+            alert("Từ chối nhập dữ liệu: " + err.message);
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      function setOrientation(type) {
+        orientation = type;
+        document.getElementById("opt-vert").classList.toggle("active", type === "vertical");
+        document.getElementById("opt-horz").classList.toggle("active", type === "horizontal");
+        render();
+        document.getElementById("view-menu").style.display = "none";
+        resetZoom();
+      }
+
+      function setSpouseVisibility(visible) {
+        showSpouses = visible;
+        document.getElementById("mode-direct").classList.toggle("active", !visible);
+        document.getElementById("mode-full").classList.toggle("active", visible);
+        render();
+        document.getElementById("view-menu").style.display = "none";
+      }
+
+      function collapseByDepth(maxDepth) {
+        function process(d, currentDepth) {
+          if (currentDepth >= maxDepth) {
+            if (d.children) {
+              d._children = d.children;
+              d.children = null;
+            }
+          } else if (d._children) {
+            d.children = d._children;
+            d._children = null;
+          }
+          if (d.children) d.children.forEach(c => process(c, currentDepth + 1));
+          if (d._children) d._children.forEach(c => process(c, currentDepth + 1));
+        }
+        process(familyData, 0);
+        render();
+        document.getElementById("view-menu").style.display = "none";
+        resetZoom();
+      }
+
+      function toggleViewMenu() {
+        const m = document.getElementById("view-menu");
+        m.style.display = m.style.display === "block" ? "none" : "block";
+      }
+
+      window.handleLogin = handleLogin;
+      window.switchRoot = switchRoot;
+      window.addNewRoot = addNewRoot;
+      window.closeLogoutModal = closeLogoutModal;
+      window.confirmLogout = confirmLogout;
+      window.showLogoutModal = showLogoutModal;
+      window.loadSpecificMemberToModal = loadSpecificMemberToModal;
+      window.closeModal = closeModal;
+      window.saveModalData = saveModalData;
+      window.saveData = saveData;
+      window.exportJsonData = exportJsonData;
+      window.triggerImportJson = triggerImportJson;
+      window.importJsonFile = importJsonFile;
+      window.toggleViewMenu = toggleViewMenu;
+      window.setOrientation = setOrientation;
+      window.setSpouseVisibility = setSpouseVisibility;
+      window.collapseByDepth = collapseByDepth;
+      window.expandAll = () => expandAll(true);
+      window.resetZoom = resetZoom;
+      window.openModal = openModal;
+      window.moveBranch = moveBranch;
+      window.handleDelete = handleDelete;
+      window.applySearch = applySearch;
+    })();
+  </script>
+</body>
+</html>
